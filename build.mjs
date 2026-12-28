@@ -141,7 +141,7 @@ for(let d=0;d<=2;d++){
  if(current.length)fs.writeFileSync(dir+'day-'+(midnight+d*86400000)+'.json',JSON.stringify({midnight,stations:stationMap,records:current}))
 }
 fs.writeFileSync(dir+'tracks.json',JSON.stringify({midnight,tracks,archive:folder!==root}))
-fs.writeFileSync(dir+'version.json',JSON.stringify({midnight,version:Date.now()}))
+fs.writeFileSync(dir+'version.json',JSON.stringify({midnight,version:Date.now(),builtAt:Date.now(),release:process.env.GTFS_RELEASE||''}))
 fs.writeFileSync(process.argv[3]||'site/data.json',JSON.stringify({midnight,stations:Object.fromEntries(stations),records}))
 
 if(!process.argv[2]){
