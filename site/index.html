@@ -44,14 +44,14 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(min-width:851px) and (max-width:980px){header article:last-of-type{display:none}}
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
-</style>
+#types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}</style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
 <aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
 <div id="tabs"></div><div><input autocomplete="off" aria-label="搜索车次或车站" id="q" placeholder="搜索车次，如 G100"><button hidden id="swap" aria-label="交换出发站和到达站">⇄</button><input autocomplete="off" aria-label="到达站" id="end" hidden placeholder="到达城市"></div><main id="results"></main><label>我的收藏</label><div id="starred"></div>
 <label>地图密度</label><div id="density"></div><small style="margin-top:8px">实线 · 匹配轨迹　虚线 · 站间估算<br>点站名查看到发，点箭头查看车次</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾ 夜间模式</button><button id="day" onclick="theme(true)">☀ 白天模式</button></div>
 <label>铁路线网</label><div id="lines"></div>
-<label>车型筛选</label><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
+<label>车次字头筛选</label><div><button onclick="filterAll(true)">全选</button><button onclick="filterAll(false)">全不选</button></div><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
 <div id="delayedList" style="flex-wrap:wrap"></div><label>数据与许可</label><p id="source">正在载入当日计划</p><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
 <footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<span id="clockDate"></span> <time id="clock" style="font-weight:700"></time> <button id="syncBadge" style="font-size:11px;padding:3px 5px" onclick="syncClock()">设备时间</button></footer>
 <nav><button aria-label="放大" onclick="zoom(1.3)">＋</button><button title="回到地图总览" aria-label="回到地图总览" onclick="closeTrain();home();cacheKey='';render()">◎</button><button aria-label="缩小" onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
@@ -69,7 +69,7 @@ async function assemble(version,day,baseURL){
  const project=(a,b)=>[(a-116)*27+548,(40-b)*34+170]
  for(const [name,lon,lat] of Object.values(data.stations))stations[name]=project(lon,lat)
  for(const [id,days,path] of data.records){
-  const k=/^[GD]/i.test(id)?0:/^C/i.test(id)?1:2
+  const k=/^[GTK]/i.test(id)?0:/^[DCS]/i.test(id)?1:2
   const names=path.map(([sid])=>data.stations[sid][0])
   const links=[]
   for(let j=0;j<path.length-1;j++){
@@ -125,7 +125,43 @@ async function readDay(version,day){
   clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)
  }
 }
-const c=document.querySelector('canvas'),g=c.getContext('2d'),cities={},trains=[],colors=['#ff5368','#28ded2','#568ad1'],tc=['#ff7882','#63bdff','#45e6d1','#6ce2a5','#ffb056','#bfa2ff','#ffd979'],codes='GDCKTZN';
+const c=document.querySelector('canvas'),g=c.getContext('2d'),cities={},trains=[],colors=['#ff5368','#28ded2','#568ad1'];
+const categoryNames={G:'高速',T:'高速',K:'高速',D:'动集',C:'城际',S:'市郊',Z:'普速',N:'普速',V:'普速',Y:'旅游'}
+const preferred=['G','T','K','D','C','S','Z','N','V','Y']
+const palette=['#ff7882','#ffad54','#f78cc6','#6db6ff','#36dfd9','#91d88c','#ba98ff','#ffda74','#48dfa6','#ef96ff','#aac2e0']
+const bright=['#b82740','#a34808','#ae3773','#125ca3','#007b79','#4f751f','#6c3eb0','#945600','#086e43','#8f3faa','#345b7c']
+let codes=[],filters=[]
+function prefixOf(code){return code.match(/^[A-Z]/)?.[0]||(/^\d/.test(code)?'数字':'其他')}
+function trainCodes(id){
+ const parts=id.split(/[/／、,，]/).map(x=>x.trim()).filter(Boolean)
+ const first=parts[0]||id
+ return parts.map((p,i)=>i&&/^[0-9]+$/.test(p)&&/^[A-Z]\d+$/.test(first)?first.slice(0,Math.max(1,first.length-p.length))+p:p)
+}
+function buildFilters(){
+ const hidden=new Set(codes.filter((c,i)=>!filters[i].classList.contains('on')))
+ const counts=new Map()
+ for(const t of trains){
+  t.aliases=trainCodes(t.id)
+  const key=prefixOf(t.id)
+  counts.set(key,(counts.get(key)||0)+1)
+ }
+ codes=[...preferred,...[...counts.keys()].filter(c=>!preferred.includes(c)).sort()]
+ const index=new Map(codes.map((c,i)=>[c,i]))
+ for(const t of trains)t.typeIndex=index.get(prefixOf(t.id))
+ types.replaceChildren()
+ filters=buttons(types,codes.map((c,i)=>'<span style="--night:'+palette[i%palette.length]+';--day:'+bright[i%bright.length]+'">●</span> '+c+' '+(categoryNames[c]||'')+'<small>'+(counts.get(c)||0)+' 趟</small>'))
+ filters.forEach((btn,i)=>{
+  const code=codes[i]
+  btn.dataset.code=code
+  btn.disabled=!counts.get(code)
+  btn.classList.toggle('on',!hidden.has(code))
+  btn.setAttribute('aria-pressed',String(!hidden.has(code)))
+  btn.onclick=()=>btn.setAttribute('aria-pressed',String(btn.classList.toggle('on')))
+ })
+}
+function filterAll(v){
+ filters.forEach(btn=>{btn.classList.toggle('on',v);btn.setAttribute('aria-pressed',String(v))})
+}
 let routes=[],landPaths=[],activeDay=0,stamp=0,busy=false,checked=0,following=false,archive=false
 // Schedule timestamps are seconds on a UTC+8 wall-clock axis.
 let offsetMs=0,lastSync=0,clockTimer,clockBusy=false,displayDay=0
@@ -289,7 +325,7 @@ function install(data,day,version){
  activeDay=day;stamp=version;sliceKey='';cacheKey=''
  num.textContent=trains.length;document.getElementById('stations').textContent=Object.keys(cities).length
  updateDelayList();late.textContent=trains.filter(t=>t.planned.start>=day/1000).length
- filters.forEach((b,i)=>b.lastChild.textContent=' '+codes[i]+' '+trains.filter(t=>t.id[0]===codes[i]).length)
+ buildFilters()
  source.textContent=new Date(day).toISOString().slice(0,10)+' · 计划时刻 · 不含实时晚点'
  notice.hidden=true
  if(selected){
@@ -426,8 +462,8 @@ function search(){
   board.sort((a,b)=>Number(b.exact)-Number(a.exact)||a.at-b.at)
   show(board,'此站暂无后续到发计划');return
  }
- const list=trains.filter(t=>t.id.split('/').some(code=>code.startsWith(a)))
- const rank=t=>t.id===a?0:t.id.split('/').includes(a)?1:2
+ const list=trains.filter(t=>t.aliases.some(code=>code.startsWith(a)))
+ const rank=t=>t.id===a?0:t.aliases.includes(a)?1:2
  const order=t=>now>=t.finish?1e8+now-t.finish:Math.max(0,t.start-now)
  list.sort((u,v)=>rank(u)-rank(v)||order(u)-order(v))
  show(list.map(t=>({t,title:t.id+' · '+(now<t.start?'待发':now>=t.finish?'已终到':'在途')+tag(t),sub:when(t.start)+' '+t.path[0]+' → '+when(t.finish)+' '+t.path.at(-1)})),'当日计划中暂无匹配')
@@ -557,7 +593,8 @@ function telemetry(t,m,time){
 }
 num.textContent=trains.length;stations.textContent=Object.keys(cities).length;late.textContent=trains.filter(t=>t.delay).length
 function buttons(el,arr,fn){return arr.map((v,j)=>{let b=document.createElement('button');if(el===results)b.textContent=v;else b.innerHTML=v;b.className='on';b.onclick=()=>fn?fn(j):b.classList.toggle('on');el.append(b);return b})}
-let layers=buttons(lines,['高铁','城际','普速'].map((s,i)=>'<em style="color:'+colors[i]+'"></em>'+s+'<u></u>')),filters=buttons(types,[...codes].map((s,i)=>'<span style="color:'+tc[i]+'">●</span> '+s+' '+trains.filter(t=>t.id.startsWith(s)).length)),mode=0,chosen=null,light=false
+let layers=buttons(lines,['高速','城际/动集','普速'].map((s,i)=>'<em style="color:'+colors[i]+'"></em>'+s+'<u></u>')),mode=0,chosen=null,light=false
+buildFilters()
 let tabsList=buttons(tabs,['搜车次','搜车站','两站直达'],j=>{mode=j;tabsList.forEach((b,i)=>b.classList.toggle('on',i==j));q.placeholder=['搜索车次，如 G100','北京含各站，输入北京站精确查','出发城市'][j];swap.hidden=end.hidden=j!=2;q.value=end.value=results.innerHTML=''})
 tabsList[0].click()
 q.oninput=end.oninput=e=>{clearTimeout(searchTimer);results.replaceChildren();if(!e.isComposing)searchTimer=setTimeout(search,160)}
@@ -762,7 +799,7 @@ function render(){
  const cell=scale<1.7?42:scale<3?27:scale<6?19:12,occupied=new Set()
  for(const t of chosen?[chosen]:visibleTrains(time)){
   if(!chosen&&(time<t.start||time>=t.finish))continue
-  const i=codes.indexOf(t.id[0])
+  const i=t.typeIndex
   if(!chosen&&(!mask[t.k]||i>=0&&!typesOn[i]||on(delay)&&!t.delay))continue
   const m=chosen?motion(t,time):null
   if(chosen)telemetry(t,m,time)
@@ -773,7 +810,7 @@ function render(){
    if(!t.delay&&(occupied.has(id)||labels.some(r=>X>r[0]-4&&X<r[1]+4&&Math.abs(Y-r[2])<12)))continue
    occupied.add(id)
   }
-  points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(angle);if(chosen)g.scale(2,2);else g.scale(.82,.82);if(t.delay){g.strokeStyle=light?'#c36a00':'#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle=light?'#ffffff':'#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=(light?['#b82740','#125ca3','#007b79','#16774a','#a34808','#6c3eb0','#945600']:tc)[i]||"#ffd979";g.fill();g.restore()}
+  points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(angle);if(chosen)g.scale(2,2);else g.scale(.82,.82);if(t.delay){g.strokeStyle=light?'#c36a00':'#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle=light?'#ffffff':'#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=(light?bright:palette)[i%palette.length]||"#ffd979";g.fill();g.restore()}
  shown.textContent=points.length
 }
 let timer
