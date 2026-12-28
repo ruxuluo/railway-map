@@ -17,14 +17,16 @@ header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify
 <label>数据与许可</label><p id="source">正在载入当日计划</p><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
 <footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<strong id="clock"></strong></footer>
 <nav><button onclick="zoom(1.3)">＋</button><button onclick="home()">◎</button><button onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
-<script type="text/plain" id="loader">async function assemble(version,day){
+<script>
+async function assemble(version,day,baseURL){
  const get=async file=>{
-  const res=await fetch('./'+file+'?v='+version)
-  if(!res.ok)throw Error(file)
+  const res=await fetch(new URL(file+'?v='+encodeURIComponent(version),baseURL).href)
+  if(!res.ok)throw Error(file+' HTTP '+res.status)
   return res.json()
  }
- const [data,geometry]=await Promise.all([get('day-'+day+'.json'),get('tracks.json')])
- if(data.midnight!==geometry.midnight)throw Error('version')
+ const [data,trackData]=await Promise.all([get('day-'+day+'.json'),get('tracks.json').catch(()=>null)])
+ const geometry=trackData?.midnight===data.midnight?trackData:{tracks:[],archive:false}
+ const degraded=geometry!==trackData
  const stations={},list=[],paths=[],byEdge=new Map()
  const project=(a,b)=>[(a-116)*27+548,(40-b)*34+170]
  for(const [name,lon,lat] of Object.values(data.stations))stations[name]=project(lon,lat)
@@ -58,13 +60,33 @@ header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify
    list.push({id:String(id).toUpperCase(),path:names,k,base,links,start:base+path[0][2],finish:base+path.at(-1)[1]})
   }
  }
- return {stations,list,paths,archive:geometry.archive}
+ return {stations,list,paths,archive:geometry.archive,degraded}
 }
-self.onmessage=async({data})=>{
- try{const result=await assemble(data.version,data.day);self.postMessage(result,result.paths.map(p=>p.coords.buffer))}
+async function processDay({data}){
+ try{const result=await assemble(data.version,data.day,data.baseURL);self.postMessage(result,result.paths.map(p=>p.coords.buffer))}
  catch(e){self.postMessage({error:e.message})}
-}</script>
-<script>
+}
+async function readDay(version,day){
+ const baseURL=new URL('.',document.baseURI).href
+ let worker,url,timer
+ try{
+  const code=assemble.toString()+'\nself.onmessage='+processDay.toString()
+  url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  worker=new Worker(url)
+  return await new Promise((resolve,reject)=>{
+   timer=setTimeout(()=>reject(Error('后台处理超时')),35000)
+   worker.onerror=e=>{e.preventDefault();reject(Error('后台线程不可用'))}
+   worker.onmessageerror=()=>reject(Error('后台传输失败'))
+   worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data)
+   worker.postMessage({version,day,baseURL})
+  })
+ }catch(err){
+  console.warn('切换到页面加载',err)
+  return assemble(version,day,baseURL)
+ }finally{
+  clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)
+ }
+}
 const c=document.querySelector('canvas'),g=c.getContext('2d'),cities={},trains=[],colors=['#ff5368','#28ded2','#568ad1'],tc=['#ff7882','#63bdff','#45e6d1','#6ce2a5','#ffb056','#bfa2ff','#ffd979'],codes='GDCKTZN';
 let routes=[],landPaths=[],activeDay=0,stamp=0,busy=false,checked=0,following=false,archive=false
 const nowBJ=()=>Date.now()/1000+28800
@@ -139,27 +161,19 @@ function install(data,day,version){
 }
 async function refreshData(){
  if(busy||document.hidden||location.protocol==='file:')return
- busy=true;checked=Date.now()
+ busy=true;checked=Date.now();if(!activeDay)notice.textContent='正在载入当日时刻表…'
  const day=Math.floor(nowBJ()/86400)*86400000
  try{
   const r=await fetch('./version.json',{cache:'no-store'})
-  if(!r.ok)throw Error()
+  if(!r.ok)throw Error('版本文件 HTTP '+r.status)
   const {version}=await r.json()
   if(activeDay===day&&stamp===version){notice.hidden=true;return}
-  const url=URL.createObjectURL(new Blob([document.getElementById('loader').textContent],{type:'text/javascript'}))
-  const worker=new Worker(url)
-  try{
-   const data=await new Promise((resolve,reject)=>{
-    const timer=setTimeout(reject,90000)
-    worker.onmessage=e=>{clearTimeout(timer);resolve(e.data)}
-    worker.onerror=e=>{clearTimeout(timer);reject(e)}
-    worker.postMessage({version,day})
-   })
-   if(!data.list?.length)throw Error()
-   install(data,day,version)
-  }finally{worker.terminate();URL.revokeObjectURL(url)}
+  const data=await readDay(version,day)
+  if(!data.list?.length)throw Error('当天暂无计划')
+  install(data,day,version)
+  if(data.degraded){stamp=0;source.textContent+=' · 轨迹暂不可用，使用站间估算'}
  }catch(e){
-  notice.hidden=false;notice.textContent=activeDay?'更新失败，当前为 '+dateText(activeDay/1000)+' 计划 · 点此重试':'时刻表加载失败 · 点此重试'
+  console.error(e);notice.hidden=false;notice.textContent=activeDay?'更新失败，当前为 '+dateText(activeDay/1000)+' 计划 · 点此重试':'时刻表加载失败（'+String(e.message||'网络异常').slice(0,55)+'）· 点此重试'
  }finally{busy=false}
 }
 function checkFeed(){if(activeDay!==Math.floor(nowBJ()/86400)*86400000||Date.now()-checked>3600000)refreshData()}
