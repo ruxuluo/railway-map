@@ -48,7 +48,7 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=9'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=11'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
@@ -62,7 +62,12 @@ jobs:
           js("theme(true,false)")
           assert js("document.getElementById('modeSwitch').click();return !light && localStorage.railTheme==='night'")
           assert js("document.getElementById('modeSwitch').click();return light && document.body.classList.contains('light') && localStorage.railTheme==='day'")
+          assert js("const t=trains.find(t=>t.path.length>=4 && new Set(t.path).size===t.path.length); const r=journey(t,t.path[1],t.path[2]);return !!r && r.dep===t.base+t.links[1][1] && r.arr===t.base+t.links[1][2]")
+          assert js("tabsList[2].click();q.value='北京';end.value='上海';search();swap.click();return q.value==='上海' && end.value==='北京'")
+          assert js("tabsList[0].click();const now=nowBJ();return trains.filter(t=>t.start<=now && t.finish>now).slice(0,100).every(t=>{const [a,b]=markerPosition(t,now);const [c,d]=locationAt(hydrate(t),motion(t,now));return Math.hypot(a-c,b-d)<0.01})")
           js("select(trains.find(t=>t.start<=nowBJ()&&t.finish>nowBJ())||trains[0]);document.getElementById('delayMin').value='12';document.getElementById('delayForm').requestSubmit()")
+          assert js("return !!document.querySelector('#detail tr[data-badge]')")
+          print('Segment times, direction swap, marker alignment and highlighted stop passed')
           assert js("return chosen.delay===12 && chosen.start-chosen.planned.start===720 && chosen.legs[0].start===chosen.start && !document.getElementById('delay').hidden")
           assert js("document.getElementById('clearDelay').click();return chosen.delay===0 && chosen.finish===chosen.planned.finish")
           print('Day/night switch, local delay adjustment and reset passed')
