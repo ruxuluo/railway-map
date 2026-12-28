@@ -48,13 +48,30 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=6'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=7'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
               time.sleep(.5)
           print('Page check:',result)
           assert result[-1] and int(result[0])>0 and int(result[1])>0, result
+          def js(code):
+              return api(s+'/execute/sync',{'script':code,'args':[]})
+          for i in range(50):
+              if not js('return clockBusy'):break
+              time.sleep(.1)
+          js("window.savedNow=Date.now;Date.now=()=>window.savedNow()+300000; document.dispatchEvent(new Event('visibilitychange'))")
+          for i in range(100):
+              if not js('return clockBusy'):break
+              time.sleep(.1)
+          error=js("return Math.abs(nowBJ()*1000-28800000-window.savedNow())")
+          print('Corrected clock error (ms):',error)
+          assert error < 1200,error
+          js("drag=[0,0,0,0,1]")
+          time.sleep(1.6)
+          drift=js("return Math.abs(Date.parse(clock.dateTime)-window.savedNow())")
+          print('Displayed time error during drag (ms):',drift)
+          assert drift < 2000, drift
           PY
       - uses: actions/upload-pages-artifact@v3
         with:
