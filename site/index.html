@@ -582,7 +582,7 @@ onresize=()=>{
  if(chosen&&following)centerTrain(chosen)
  cacheKey='';render()
 };home()
-function zoom(a,X=cx,Y=cy){a=Math.min(36,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
+function zoom(a,X=cx,Y=cy){a=Math.min(144,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
 function pos(n){let [a,b]=cities[n];return [x+a*z,y+b*z]}
 function line(path,color,width){g.beginPath();path.forEach(n=>g.lineTo(...pos(n)));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
 const on=b=>b.classList.contains('on')
