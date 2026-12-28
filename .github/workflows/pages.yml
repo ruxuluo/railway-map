@@ -28,6 +28,34 @@ jobs:
           curl -fLsS --retry 3 "$(cat url)" -o feed.zip
           unzip -jo feed.zip '*.txt' -d feed
           node build.mjs
+      - name: Check mobile page with the built timetable
+        timeout-minutes: 3
+        run: |
+          mkdir -p preview
+          ln -s "$PWD/site" preview/railway-map
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory preview &
+          server=$!
+          chromedriver --port=9515 &
+          driver=$!
+          trap 'kill "$driver" "$server" || true' EXIT
+          python3 - <<'PY'
+          import json,time,urllib.request
+          def api(path, data=None):
+              req=urllib.request.Request('http://127.0.0.1:9515'+path,None if data is None else json.dumps(data).encode(),{'Content-Type':'application/json'})
+              return json.load(urllib.request.urlopen(req,timeout=45))['value']
+          for i in range(20):
+              try:
+                  if api('/status')['ready']:break
+              except OSError:time.sleep(.5)
+          s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=6'})
+          for i in range(60):
+              result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
+              if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
+              time.sleep(.5)
+          print('Page check:',result)
+          assert result[-1] and int(result[0])>0 and int(result[1])>0, result
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
