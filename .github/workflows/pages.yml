@@ -50,7 +50,7 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=15'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=17'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
@@ -65,6 +65,8 @@ jobs:
           assert js("q.value='G123';document.getElementById('panelClose').click();return panel.hidden && q.value==='G123' && !isOpen()")
           assert js("return ['G','T','K','D','C','S','Z','N','V','Y'].every(c=>codes.includes(c)) && trains.every(t=>filters[t.typeIndex] && codes[t.typeIndex]===prefixOf(t.id))")
           assert js("const v=trains.find(t=>t.id.startsWith('V')); return !!v && !filters[v.typeIndex].disabled && Number(filters[v.typeIndex].querySelector('small').textContent.split(' ')[0])===trains.filter(t=>t.id.startsWith('V')).length")
+          assert js("tabsList[1].click();q.value='南宁';search();return [...document.querySelectorAll('.stationChoice')].some(b=>b.textContent.includes('南宁'))")
+          print('Fuzzy station search suggestions are visible before selecting a train')
           assert js("tabsList[0].click();const v=trains.find(t=>t.id.startsWith('V'));q.value=v.id;search();return results.textContent.includes(v.id)")
           assert js("filterAll(false);return filters.every(b=>!on(b))")
           assert js("filterAll(true);return filters.every(on)")
