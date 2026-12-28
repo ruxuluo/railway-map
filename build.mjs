@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import readline from 'node:readline'
 const root=process.argv[2]||'feed'
-async function rows(name,fn,optional=false){
- const file=root+'/'+name+'.txt'
+async function rows(name,fn,optional=false,folder=root){
+ const file=folder+'/'+name+'.txt'
  if(optional&&!fs.existsSync(file))return
  let keys
  for await(const line of readline.createInterface({input:fs.createReadStream(file),crlfDelay:Infinity})){
@@ -39,19 +39,41 @@ const records=[...trips.values()].filter(([,days,p])=>{
  return p.length>1&&p.every((s,i)=>s[2]>=s[1]&&(!i||s[1]>=p[i-1][2]))
 })
 if(!records.some(t=>t[1].includes(0)))throw Error('No current services; retaining previous deployment')
+let folder=root
+console.log('Current shapes header:',fs.readFileSync(root+'/shapes.txt','utf8').slice(0,160))
+const historical=new Map()
+if(!process.argv[2]&&fs.statSync(root+'/shapes.txt').size<300){
+ const url='https://github.com/wensimehrp/chinese-railway-gtfs/releases/download/gtfs-20261117-101334/output_gtfs.zip'
+ const {execFileSync}=await import('node:child_process')
+ try{
+  execFileSync('curl',['-fsSL','--max-time','90',url,'-o','older.zip'])
+  execFileSync('unzip',['-jo','older.zip','*.txt','-d','older'])
+  const ids=new Map(),old=new Map()
+  await rows('stops',r=>ids.set(r.stop_id,r.stop_name),false,'older')
+  await rows('trips',r=>old.set(r.trip_id,[r.shape_id,[]]),false,'older')
+  await rows('stop_times',r=>old.get(r.trip_id)?.[1].push([+r.stop_sequence,ids.get(r.stop_id)]),false,'older')
+  for(const [shape,p] of old.values()){
+   if(!shape)continue
+   const names=p.sort((a,b)=>a[0]-b[0]).map(e=>e[1])
+   historical.set(JSON.stringify(names),shape)
+  }
+  folder='older'
+  console.log('Historical station sequences',historical.size)
+ }catch(e){console.log('Historical feed unavailable',e.message)}
+}
 const shapes=new Map()
 await rows('shapes',r=>{
  const id=r.shape_id
  if(!shapes.has(id))shapes.set(id,[])
  shapes.get(id).push([+r.shape_pt_lon,+r.shape_pt_lat,+r.shape_pt_sequence])
-},true)
+},true,folder)
 for(const points of shapes.values())points.sort((a,b)=>a[2]-b[2])
 const coords=new Map([...stations].map(([id,[,x,y]])=>[id,[x,y]]))
 const km=(a,b)=>111.2*Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])*Math.PI/360),a[1]-b[1])
 const tracks=[],seen=new Map(),paths=new Map()
 let matched=0,total=0
 for(const record of records){
- const [,days,p,sid]=record,shape=shapes.get(sid)
+ const [,days,p]=record,sid=folder===root?record[3]:historical.get(JSON.stringify(p.map(row=>stations.get(row[0])[0]))),shape=shapes.get(sid)
  record.length=3
  const key=JSON.stringify([sid,...p.map(s=>s[0])])
  let ids=paths.get(key)
@@ -107,6 +129,32 @@ for(let d=0;d<=2;d++){
  }
  if(current.length)fs.writeFileSync(dir+'day-'+(midnight+d*86400000)+'.json',JSON.stringify({midnight,stations:stationMap,records:current}))
 }
-fs.writeFileSync(dir+'tracks.json',JSON.stringify({midnight,tracks}))
+fs.writeFileSync(dir+'tracks.json',JSON.stringify({midnight,tracks,archive:folder!==root}))
 fs.writeFileSync(dir+'version.json',JSON.stringify({midnight,version:Date.now()}))
 fs.writeFileSync(process.argv[3]||'site/data.json',JSON.stringify({midnight,stations:Object.fromEntries(stations),records}))
+
+if(!process.argv[2]){
+ const land=[]
+ for(const layer of ['land','lakes']){
+  try{
+   const file=await fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_'+layer+'.geojson',{signal:AbortSignal.timeout(30000)})
+   const geo=await file.json()
+   const rings=[]
+   for(const f of geo.features){
+    const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates
+    for(const [ring] of polys){
+     if(!ring.some(([x,y])=>x>65&&x<146&&y>7&&y<60))continue
+     const out=[]
+     for(let [x,y] of ring){
+      const a=Math.round(Math.min(150,Math.max(60,x))*1000),b=Math.round(Math.min(65,Math.max(5,y))*1000)
+      if(out.at(-2)!==a||out.at(-1)!==b)out.push(a,b)
+     }
+     rings.push(out)
+    }
+   }
+   land.push(rings)
+   console.log('Geography',layer,rings.length)
+  }catch(e){console.log('Geography unavailable',e.message);land.push([])}
+ }
+ fs.writeFileSync(dir+'land.json',JSON.stringify(land))
+}
