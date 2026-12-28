@@ -4,7 +4,7 @@
 header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify-content:space-between;padding:0 2vw}header:before,aside:before{content:'';position:absolute;top:0;left:22px;width:62px;height:3px;background:#ff586a;box-shadow:0 0 14px #ff586a88}h1{font-size:clamp(17px,1.55vw,26px);margin:0 0 5px;letter-spacing:2px}small,label{display:block;color:var(--mut);font-size:12px;letter-spacing:1px}svg{background:linear-gradient(135deg,#ff6570,#b92845);border-radius:13px;padding:9px;margin-right:15px;box-shadow:0 6px 25px #ff405333}section{display:flex;align-items:center}article{border-left:1px solid var(--line);padding-left:2vw}b{font:600 26px monospace}i{font-style:normal;color:#4ad6b4}aside{top:132px;left:15px;width:310px;padding:21px;max-height:calc(100dvh - 148px);overflow:auto;scrollbar-width:thin}h2{margin:5px 0 18px;font-size:21px}button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--tile);padding:9px;cursor:pointer}button:hover,.on{border-color:#5d819c;background:#518aba32}input{width:100%;cursor:text;min-width:0}div{display:flex;gap:6px;margin-top:9px}div>*{flex:1}label{margin-top:22px}em{display:block;width:30px;height:3px;margin:3px auto 9px;background:currentColor;box-shadow:0 0 9px}u{display:block;border-radius:14px;width:31px;padding:3px;background:#465264;margin:10px auto 2px}u:after{content:'';display:block;background:white;width:12px;height:12px;border-radius:50%}.on u{background:#e04f60}.on u:after{margin-left:auto}#types{display:grid;grid-template-columns:repeat(3,1fr)}#types button{padding:8px 2px;font-size:13px}#types button:not(.on){opacity:.45}footer{bottom:20px;left:calc(50% + 145px);transform:translateX(-50%);padding:7px;white-space:nowrap}nav{right:16px;bottom:20px;display:grid;gap:4px;padding:4px}nav button{font-size:20px;width:42px}#detail{max-height:calc(100dvh - 170px);overflow:auto;top:135px;right:15px;padding:17px;width:265px;line-height:2}#menu{display:none}#results{max-height:130px;overflow:auto;margin-top:6px}#results button{width:100%;text-align:left;margin:2px 0}
 @media(max-width:850px){header{height:74px;inset:7px 7px auto}article,header small,header>i{display:none}#menu{display:block}aside{top:90px;left:7px;max-height:calc(100dvh - 165px);display:none}aside.open{display:block}footer{left:10px;transform:none;bottom:12px}#detail{top:90px}svg{width:39px;height:39px;margin-right:9px}}
 
-@media(max-width:850px){input{font-size:16px}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{bottom:max(16px,env(safe-area-inset-bottom))}#detail{top:auto;bottom:85px;left:10px;right:10px;width:auto;max-height:36dvh}aside{width:min(345px,96vw)}}
+@media(max-width:850px){input{font-size:16px}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{bottom:max(16px,env(safe-area-inset-bottom))}#detail{top:auto;bottom:85px;left:10px;right:10px;width:auto;max-height:43dvh}aside{width:min(345px,96vw)}}
 </style>
 <canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路网络模拟数据</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>模拟车次</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:#ffc467"></b><small>模拟晚点</small></article><i>●　模拟运行<small>线路示意 · 非实况</small></i><button id="menu" onclick="chosen=null;panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
@@ -49,14 +49,30 @@ function motion(t,seconds){
  let status=left<=0?(j===t.legs.length-1?'终到待发':'停站'):u<r?'加速':left<r?'减速':'巡航'
  if(seconds<t.start)status="待发";return {j,f:j+(d?dist/d:0),speed:speed*3600,remaining:Math.max(0,d-dist),status,progress:(total+dist)/t.km}
 }
-function telemetry(t,m){
- const a=escaped(t.path[m.j]),b=escaped(t.path[m.j+1]),stopped=m.remaining===0
+function nextEvent(t,m,time){
+ const leg=t.legs[m.j],next=t.legs[m.j+1],planned=t.start!=null
+ const phase=planned?time:((time-t.departure)%t.cycle+t.cycle)%t.cycle
+ const waiting=phase<leg.start,arrival=leg.start+leg.duration,stopped=phase>=arrival
+ if(stopped&&!next)return {done:true,station:t.path.at(-1)}
+ const target=waiting?leg.start:stopped?next.start:arrival
+ const remaining=Math.max(0,Math.ceil(target-phase))
+ const pad=n=>String(n).padStart(2,'0')
+ const timer=[Math.floor(remaining/3600),Math.floor(remaining/60)%60,remaining%60].map(pad).join(':')
+ const stamp=planned?target:time+target-phase
+ const days=Math.floor(stamp/86400)-Math.floor(time/86400)
+ const clock=(days===0?'':days===1?'明天 ':days+'天后 ')+new Date(Math.round(stamp)*1000).toISOString().slice(11,16)
+ return {timer,clock,station:t.path[m.j+(waiting?0:1)],action:waiting||stopped?'发车':'到站'}
+}
+function telemetry(t,m,time){
+ const a=escaped(t.path[m.j]),b=escaped(t.path[m.j+1]),stopped=m.status==="停站"||m.status==="终到待发"
  const info=document.getElementById('telemetry');if(!info)return
  const label=(stopped?b:a+' → '+b)+' · '+m.status
- const key=label+Math.round(m.speed)+'/'+m.remaining.toFixed(1)
+ const event=nextEvent(t,m,time)
+ const key=label+event.timer+Math.round(m.speed)+'/'+m.remaining.toFixed(1)
  if(info.dataset.key===key)return
  info.dataset.key=key
  info.innerHTML='<small>模拟时速</small><b style="color:#39c7b2">'+Math.round(m.speed)+'</b> km/h<br>'+label+'<br><progress style="width:100%;accent-color:#39c7b2" max="1" value="'+m.progress+'"></progress><small>'+(stopped?'已到达 '+b:'距 '+b+' 约 '+m.remaining.toFixed(1)+' km')+'</small>'
+ info.innerHTML+=event.done?'<strong>已到终点站</strong>':'<div style="align-items:center;justify-content:space-between"><span style="flex:auto">距'+event.action+'还有</span><b style="flex:none;color:#39c7b2;font-size:22px">'+event.timer+'</b></div><small>'+escaped(event.station)+' · '+(t.start?'计划':'模拟')+event.clock+' '+event.action+'</small>'
 }
 
 routes.forEach((list,k)=>list.forEach(path=>{for(let j=0;j<path.length*2;j++)add(['GD'[j%2],'C','KTZ'[j%3]][k]+(100+trains.length),k,j%2?path.slice().reverse():path)}))
@@ -68,7 +84,7 @@ tabsList[0].click()
 function search(){let a=q.value.trim().toUpperCase().replace(/站$/,''),b=end.value.trim().replace(/站$/,'');results.innerHTML='';if(!a||mode==2&&!b)return;let list=trains.filter(t=>mode==0?t.id.startsWith(a):mode==1?t.path.some(n=>n.includes(a)):t.path.includes(a)&&t.path.indexOf(b)>t.path.indexOf(a));if(!list.length)results.textContent='模拟路网中暂无匹配';list=list.slice(0,100);buttons(results,list.map(t=>t.id+'　'+t.path[0]+' → '+t.path.at(-1)),j=>select(list[j]))}
 q.oninput=end.oninput=search;q.onkeydown=end.onkeydown=e=>{if(e.key=='Enter')results.firstChild?.click?.()}
 function escaped(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function select(t){chosen=t;panel.classList.remove('open');detail.hidden=false;detail.innerHTML='<button style="float:right" onclick="chosen=null;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><br><i>'+(t.start?'计划时刻 · 无正晚点数据':t.delay?'模拟晚点':'模拟正点')+'</i><section id="telemetry" style="display:block;border-block:1px solid var(--line);padding:10px 0;margin-top:8px"></section><p>'+escaped(t.path.join(' → '))+'</p><small>'+(t.start?'站间直线估算 · 非实测速度':'里程、速度及停站均为模拟')+'</small>';home();{let m=motion(t,(Date.now()+28800000)/1000),[a,b]=pos(t.path[m.j]),[A,B]=pos(t.path[m.j+1]);x+=cx-a-(A-a)*(m.f-m.j);y+=(w<=850?h*.34:cy)-b-(B-b)*(m.f-m.j)}}
+function select(t){chosen=t;panel.classList.remove('open');detail.hidden=false;detail.innerHTML='<button style="float:right" onclick="chosen=null;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><br><i>'+(t.start?'按计划推算 · 未计晚点':t.delay?'模拟晚点':'模拟正点')+'</i><section id="telemetry" style="display:block;border-block:1px solid var(--line);padding:10px 0;margin-top:8px"></section>'+(t.start?'<a target="_blank" rel="noopener noreferrer" style="color:var(--fg);font-size:13px" href="https://kyfw.12306.cn/otn/view/onTimeOrLate.html">12306 查正晚点 ↗</a>':'')+'<p>'+escaped(t.path.join(' → '))+'</p><small>'+(t.start?'站间直线估算 · 非实测速度':'里程、速度及停站均为模拟')+'</small>';home();{let m=motion(t,(Date.now()+28800000)/1000),[a,b]=pos(t.path[m.j]),[A,B]=pos(t.path[m.j+1]);x+=cx-a-(A-a)*(m.f-m.j);y+=(w<=850?h*.34:cy)-b-(B-b)*(m.f-m.j)}}
 function reset(){chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
 function theme(v){light=v;document.body.classList.toggle('light',v);day.classList.toggle('on',v);dark.classList.toggle('on',!v)}
 let w,h,x,y,z,cx,cy,drag,points=[]
@@ -169,7 +185,7 @@ function render(){
   const i=codes.indexOf(t.id[0])
   if(!chosen&&(!mask[t.k]||i>=0&&!typesOn[i]||on(delay)&&!t.delay))continue
   const m=motion(t,time),{j,f}=m
-  if(chosen)telemetry(t,m)
+  if(chosen)telemetry(t,m,time)
   let [a,b]=pos(t.path[j]),[A,B]=pos(t.path[j+1]),X=a+(A-a)*(f-j),Y=b+(B-b)*(f-j)
   if(!chosen){
    if(X<(w>850?325:0)||Y<(w>850?120:80)||X>w||Y>h)continue
