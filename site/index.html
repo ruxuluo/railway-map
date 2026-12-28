@@ -45,7 +45,9 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
 #types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}.backupTools{display:flex;gap:8px;margin:8px 0}.backupTools button,.fileButton{flex:1;text-align:center;cursor:pointer}.fileButton input{display:none}#freshness{display:block;margin-top:5px;line-height:1.5}
-.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}</style>
+.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}.stationModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px}.stationModal[hidden]{display:none}.stationBackdrop{position:absolute;inset:0;background:#050a12b8;backdrop-filter:blur(3px)}.stationDialog{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 36px));max-height:min(78dvh,720px);padding:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0007;overflow:hidden}.stationModalHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 18px;border-bottom:1px solid var(--line)}.stationModalHead h2{margin:0 0 4px}.stationModalHead button{font-size:22px;line-height:1;padding:6px 11px}.stationModalList{display:flex;flex-direction:column;gap:7px;padding:12px;overflow:auto;overscroll-behavior:contain}.stationTrain{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:58px;text-align:left;padding:11px 13px}.stationTrainMain{font-weight:700}.stationTrain small{line-height:1.45}.stationModalEmpty{padding:14px;color:var(--mut)}body.modalOpen{overflow:hidden}
+@media(max-width:850px){.stationModal{align-items:end;padding:0}.stationDialog{width:100%;max-height:min(88dvh,780px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}.stationModalHead{position:sticky;top:0;background:var(--panel);padding:16px}.stationModalList{padding:10px 12px 14px}.stationTrain{min-height:64px;padding:13px 14px}}
+</style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
 <aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
@@ -56,6 +58,13 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 <div id="delayedList" style="flex-wrap:wrap"></div><label>收藏与设置备份</label><div class="backupTools"><button type="button" onclick="exportBackup()">导出备份</button><label class="fileButton">导入备份<input id="backupFile" type="file" accept="application/json,.json" onchange="importBackup(this.files?.[0])"></label></div><small id="backupStatus">备份保存在你的设备中，可用 JSON 文件迁移到其他设备。</small><label>数据与许可</label><p id="source">正在载入当日计划</p><small id="freshness">数据版本：正在读取</small><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
 <footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<span id="clockDate"></span> <time id="clock" style="font-weight:700"></time> <button id="syncBadge" style="font-size:11px;padding:3px 5px" onclick="syncClock()">设备时间</button></footer>
 <nav><button aria-label="放大" onclick="zoom(1.3)">＋</button><button title="回到地图总览" aria-label="回到地图总览" onclick="closeTrain();home();cacheKey='';render()">◎</button><button aria-label="缩小" onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
+<div id="stationModal" class="stationModal" hidden>
+ <div class="stationBackdrop" onclick="closeStationModal()"></div>
+ <section class="stationDialog" role="dialog" aria-modal="true" aria-labelledby="stationModalTitle">
+  <div class="stationModalHead"><div><h2 id="stationModalTitle"></h2><small>选择车次查看运行详情</small></div><button id="stationModalClose" type="button" aria-label="关闭车次列表" onclick="closeStationModal()">×</button></div>
+  <div id="stationModalList" class="stationModalList"></div>
+ </section>
+</div>
 <script>
 async function assemble(version,day,baseURL){
  const get=async file=>{
@@ -344,7 +353,7 @@ function install(data,day,version,meta={}){
    detail.scrollTop=scroll
   }else{chosen=null;detail.hidden=true}
  }
- favorites();search();render()
+ favorites();search();if(!stationModal.hidden)renderStationModal();render()
 }
 async function refreshData(){
  if(busy||document.hidden||location.protocol==='file:')return
@@ -434,6 +443,64 @@ async function loadStationIndex(){
  stationIndexLoaded=true
  if(mode===1&&q.value.trim())search()
 }
+let stationModalName='',stationModalTrigger=null
+function stationBoardItems(name){
+ const target=normalize(name),now=nowBJ(),rows=[]
+ for(const t of trains){
+  if(t.finish<now)continue
+  for(let i=0;i<t.path.length;i++){
+   if(normalize(t.path[i])!==target)continue
+   const arr=i?t.base+t.links[i-1][2]:0,dep=i<t.links.length?t.base+t.links[i][1]:0
+   if(arr<now&&dep<now)continue
+   const at=arr>=now?arr:dep
+   rows.push({t,at,arr,dep,i})
+  }
+ }
+ rows.sort((a,b)=>a.at-b.at||a.t.id.localeCompare(b.t.id))
+ return rows
+}
+function renderStationModal(){
+ if(!stationModalName)return
+ stationModalTitle.textContent=stationModalName
+ stationModalList.replaceChildren()
+ const rows=stationBoardItems(stationModalName)
+ if(!rows.length){
+  const empty=document.createElement('p')
+  empty.className='stationModalEmpty'
+  empty.textContent=activeDay?'该站暂无后续到发计划':'时刻表仍在加载，稍后会自动更新'
+  stationModalList.append(empty)
+  return
+ }
+ for(const row of rows.slice(0,100)){
+  const btn=document.createElement('button'),main=document.createElement('span'),sub=document.createElement('small')
+  btn.className='stationTrain'
+  main.className='stationTrainMain'
+  main.textContent=row.t.id+' · '+(row.arr>=nowBJ()?'到站':'发车')+' '+hm(row.at)
+  sub.textContent=row.t.path[0]+' → '+row.t.path.at(-1)+(row.arr>=nowBJ()&&row.dep>row.arr?' · '+hm(row.dep)+' 发':'')+(row.t.delay?' · 手动晚点 '+row.t.delay+' 分':'')
+  btn.append(main,sub)
+  btn.onclick=()=>{closeStationModal();select(row.t)}
+  stationModalList.append(btn)
+ }
+ if(rows.length>100){
+  const more=document.createElement('small');more.className='stationModalEmpty';more.textContent='还有 '+(rows.length-100)+' 趟，当前显示最近 100 趟'
+  stationModalList.append(more)
+ }
+}
+function openStationModal(name,trigger){
+ stationModalName=name;stationModalTrigger=trigger
+ renderStationModal()
+ stationModal.hidden=false
+ document.body.classList.add('modalOpen')
+ stationModalClose.focus()
+}
+function closeStationModal(){
+ if(stationModal.hidden)return
+ stationModal.hidden=true
+ document.body.classList.remove('modalOpen')
+ stationModalName=''
+ if(stationModalTrigger?.isConnected)stationModalTrigger.focus()
+ stationModalTrigger=null
+}
 let searchTimer
 function search(){
  clearTimeout(searchTimer)
@@ -486,24 +553,12 @@ function search(){
     btn.className='stationChoice';btn.textContent=name
     sub.textContent=normalize(name)===a?'完全匹配':normalize(name).startsWith(a)?'名称开头匹配':'名称包含匹配'
     btn.append(sub)
-    btn.onclick=()=>{q.value=name;search()}
+    btn.onclick=()=>openStationModal(name,btn)
     results.append(btn)
    }
   }
-  const board=[]
-  for(const t of trains){
-   if(t.finish<now)continue
-   for(let i=0;i<t.path.length;i++){
-    const n=t.path[i];if(q.value.trim().endsWith('站')?normalize(n)!==a:!n.includes(a))continue
-    const arr=i?t.base+t.links[i-1][2]:0,dep=i<t.links.length?t.base+t.links[i][1]:0
-    if(arr<now&&dep<now)continue
-    const at=arr>=now?arr:dep
-    const exact=normalize(n)===a
-    board.push({t,at,exact,title:n+' · '+when(at)+(at===arr?' 到':' 发')+' · '+t.id,sub:(exact?'精确车站':'同名方向站')+' · '+t.path[0]+' → '+t.path.at(-1)+(arr&&dep&&arr>=now?' · '+hm(dep)+' 发':'')+tag(t)})
-   }
-  }
-  board.sort((a,b)=>Number(b.exact)-Number(a.exact)||a.at-b.at)
-  show(board,'没有找到该站的后续到发计划',true);return
+  if(!stationNames.length)results.textContent=stationIndexLoaded?'未找到匹配车站':'正在加载车站列表…'
+  return
  }
  const list=trains.filter(t=>t.aliases.some(code=>code.startsWith(a)))
  const rank=t=>t.id===a?0:t.aliases.includes(a)?1:2
@@ -770,6 +825,7 @@ document.addEventListener('keydown',e=>{
  if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
  const typing=e.target.matches?.('input,textarea,select,[contenteditable=true]')
  if(e.key==='Escape'){
+  if(!stationModal.hidden){closeStationModal();return}
   if(typing){e.target.blur();return}
   if(w<=850&&isOpen())toggleConsole(false)
   else if(chosen)closeTrain()
