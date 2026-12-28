@@ -127,6 +127,17 @@ for(let d=0;d<=2;d++){
   const run=days.filter(i=>i*86400+p[0][2]<(d+1)*86400&&i*86400+p.at(-1)[1]>d*86400)
   if(run.length)current.push([id,run,p])
  }
+ if(d===0){
+  const groups={},examples={}
+  for(const [name,run] of current){
+   const key=name.trim().toUpperCase().match(/^[A-Z]/)?.[0]||'numeric'
+   groups[key]=(groups[key]||0)+run.length
+   if(!examples[key])examples[key]=[]
+   if(examples[key].length<4)examples[key].push(name)
+  }
+  console.log('Daily trains',JSON.stringify(groups),'prefix samples',JSON.stringify(examples))
+  console.log('Excluded records',trips.size-records.length)
+ }
  if(current.length)fs.writeFileSync(dir+'day-'+(midnight+d*86400000)+'.json',JSON.stringify({midnight,stations:stationMap,records:current}))
 }
 fs.writeFileSync(dir+'tracks.json',JSON.stringify({midnight,tracks,archive:folder!==root}))
