@@ -45,14 +45,15 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
 #types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}.backupTools{display:flex;gap:8px;margin:8px 0}.backupTools button,.fileButton{flex:1;text-align:center;cursor:pointer}.fileButton input{display:none}#freshness{display:block;margin-top:5px;line-height:1.5}
-.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}.stationModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px}.stationModal[hidden]{display:none}.stationBackdrop{position:absolute;inset:0;background:#050a12b8;backdrop-filter:blur(3px)}.stationDialog{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 36px));max-height:min(78dvh,720px);padding:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0007;overflow:hidden}.stationModalHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 18px;border-bottom:1px solid var(--line)}.stationModalHead h2{margin:0 0 4px}.stationModalHead button{font-size:22px;line-height:1;padding:6px 11px}.stationModalList{display:flex;flex-direction:column;gap:7px;padding:12px;overflow:auto;overscroll-behavior:contain}.stationTrain{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:58px;text-align:left;padding:11px 13px}.stationTrainMain{font-weight:700}.stationTrain small{line-height:1.45}.stationModalEmpty{padding:14px;color:var(--mut)}body.modalOpen{overflow:hidden}
+.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}#geoMap{position:fixed;inset:0;z-index:1;background:#d7e0e6}#geoMap[hidden]{display:none}body.geoEnabled canvas{display:none}body.geoEnabled header,body.geoEnabled aside,body.geoEnabled footer,body.geoEnabled nav,body.geoEnabled #detail{z-index:20}#geoModeButton{width:100%}#geoModeStatus{display:block;line-height:1.5;margin-top:6px}
+.stationModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px}.stationModal[hidden]{display:none}.stationBackdrop{position:absolute;inset:0;background:#050a12b8;backdrop-filter:blur(3px)}.stationDialog{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 36px));max-height:min(78dvh,720px);padding:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0007;overflow:hidden}.stationModalHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 18px;border-bottom:1px solid var(--line)}.stationModalHead h2{margin:0 0 4px}.stationModalHead button{font-size:22px;line-height:1;padding:6px 11px}.stationModalList{display:flex;flex-direction:column;gap:7px;padding:12px;overflow:auto;overscroll-behavior:contain}.stationTrain{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:58px;text-align:left;padding:11px 13px}.stationTrainMain{font-weight:700}.stationTrain small{line-height:1.45}.stationModalEmpty{padding:14px;color:var(--mut)}body.modalOpen{overflow:hidden}
 @media(max-width:850px){.stationModal{align-items:end;padding:0}.stationDialog{width:100%;max-height:min(88dvh,780px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}.stationModalHead{position:sticky;top:0;background:var(--panel);padding:16px}.stationModalList{padding:10px 12px 14px}.stationTrain{min-height:64px;padding:13px 14px}}
 </style>
-<body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
+<body class="light"><canvas></canvas><div id="geoMap" hidden aria-label="可缩放地理地图"></div><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
 <aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
 <div id="tabs"></div><div><input autocomplete="off" aria-label="搜索车次或车站" id="q" placeholder="搜索车次，如 G100"><button hidden id="swap" aria-label="交换出发站和到达站">⇄</button><input autocomplete="off" aria-label="到达站" id="end" hidden placeholder="到达城市"></div><main id="results"></main><label>我的收藏</label><div id="starred"></div>
-<label>地图密度</label><div id="density"></div><small style="margin-top:8px">实线 · 匹配轨迹　虚线 · 站间估算<br>点站名查看到发，点箭头查看车次</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾ 夜间模式</button><button id="day" onclick="theme(true)">☀ 白天模式</button></div>
+<label>地图视图</label><button id="geoModeButton" type="button" onclick="toggleGeoMode()">打开完整地图</button><small id="geoModeStatus">完整地图使用 OpenStreetMap 底图；列车位置仍按时刻表推演。</small><label>地图密度</label><div id="density"></div><small style="margin-top:8px">实线 · 匹配轨迹　虚线 · 站间估算<br>点站名查看到发，点箭头查看车次</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾ 夜间模式</button><button id="day" onclick="theme(true)">☀ 白天模式</button></div>
 <label>铁路线网</label><div id="lines"></div>
 <label>车次字头筛选</label><div><button onclick="filterAll(true)">全选</button><button onclick="filterAll(false)">全不选</button></div><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
 <div id="delayedList" style="flex-wrap:wrap"></div><label>收藏与设置备份</label><div class="backupTools"><button type="button" onclick="exportBackup()">导出备份</button><label class="fileButton">导入备份<input id="backupFile" type="file" accept="application/json,.json" onchange="importBackup(this.files?.[0])"></label></div><small id="backupStatus">备份保存在你的设备中，可用 JSON 文件迁移到其他设备。</small><label>数据与许可</label><p id="source">正在载入当日计划</p><small id="freshness">数据版本：正在读取</small><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
@@ -353,7 +354,7 @@ function install(data,day,version,meta={}){
    detail.scrollTop=scroll
   }else{chosen=null;detail.hidden=true}
  }
- favorites();search();if(!stationModal.hidden)renderStationModal();render()
+ favorites();search();if(!stationModal.hidden)renderStationModal();if(geoEnabled){buildGeoRails();buildGeoStations();syncGeoTrains(nowBJ(),layers.map(on),filters.map(on))}render()
 }
 async function refreshData(){
  if(busy||document.hidden||location.protocol==='file:')return
@@ -710,6 +711,90 @@ q.onkeydown=end.onkeydown=e=>{
 swap.onclick=()=>{[q.value,end.value]=[end.value,q.value];search()}
 
 function escaped(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+let geoEnabled=false,leafletPromise=null,leafletMap=null,geoRenderer=null,geoStationLayer=null,geoTrainLayer=null,geoRailLayers=[],geoTrainMarkers=new Map(),geoRoutesRef=null,geoStationsRef=null
+function loadLeaflet(){
+ if(window.L)return Promise.resolve()
+ if(leafletPromise)return leafletPromise
+ leafletPromise=new Promise((resolve,reject)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css)
+  const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.onload=resolve;script.onerror=()=>reject(Error('地图组件加载失败，请检查网络后重试'));document.head.append(script)
+ })
+ return leafletPromise
+}
+function geoPoint(px,py){return [40-(py-170)/34,(px-548)/27+116]}
+function geoProjected(station){
+ const p=cities[station]
+ if(!p)return null
+ return geoPoint(p[0],p[1])
+}
+function buildGeoRails(){
+ if(!leafletMap||geoRoutesRef===routes)return
+ geoRoutesRef=routes
+ for(const layer of geoRailLayers)layer.clearLayers()
+ for(const e of routes){
+  let k=0,best=0
+  for(let i=0;i<3;i++)if((e.freq?.[i]||0)>best){best=e.freq[i];k=i}
+  if(!best)continue
+  const latlngs=[]
+  for(let i=0;i<e.coords.length;i+=3)latlngs.push(geoPoint(e.coords[i],e.coords[i+1]))
+  if(latlngs.length<2)continue
+  L.polyline(latlngs,{renderer:geoRenderer,color:colors[k],weight:e.real?1.4:1,opacity:e.real?.8:.55,dashArray:e.real?null:'4 5',interactive:false}).addTo(geoRailLayers[k])
+ }
+ syncGeoLayerVisibility()
+}
+function buildGeoStations(){
+ if(!leafletMap||geoStationsRef===cities)return
+ geoStationsRef=cities
+ geoStationLayer.clearLayers()
+ for(const name of Object.keys(cities)){
+  const point=geoProjected(name)
+  if(!point)continue
+  L.circleMarker(point,{renderer:geoRenderer,radius:3,color:light?'#fff':'#dcecff',weight:1,fillColor:'#14b8a6',fillOpacity:.92}).bindTooltip(name,{direction:'top',offset:[0,-4]}).on('click',()=>openStationModal(name)).addTo(geoStationLayer)
+ }
+}
+function syncGeoLayerVisibility(){
+ geoRailLayers.forEach((layer,i)=>{
+  if(layers[i]?.classList.contains('on')){if(!leafletMap.hasLayer(layer))layer.addTo(leafletMap)}
+  else if(leafletMap.hasLayer(layer))leafletMap.removeLayer(layer)
+ })
+}
+function syncGeoTrains(time,mask,typesOn){
+ if(!geoEnabled||!leafletMap||!routes.length)return
+ const active=new Set()
+ for(const t of trains){
+  if(time<t.start||time>=t.finish||!mask[t.k]||t.typeIndex>=0&&!typesOn[t.typeIndex]||on(delay)&&!t.delay)continue
+  const [sx,sy]=markerPosition(t,time),point=geoPoint((sx-x)/z,(sy-y)/z),key=t.planned.start+'|'+t.id
+  active.add(key)
+  let marker=geoTrainMarkers.get(key)
+  if(!marker){
+   marker=L.circleMarker(point,{renderer:geoRenderer,radius:4,color:'#fff',weight:1,fillOpacity:.98}).on('click',()=>select(t)).bindTooltip(t.id,{direction:'top'}).addTo(geoTrainLayer)
+   geoTrainMarkers.set(key,marker)
+  }
+  marker.setLatLng(point);marker.setStyle({fillColor:colors[t.k]||'#ff5368',radius:t.delay?5:4})
+ }
+ for(const [key,marker] of geoTrainMarkers)if(!active.has(key)){geoTrainLayer.removeLayer(marker);geoTrainMarkers.delete(key)}
+}
+async function toggleGeoMode(){
+ const button=document.getElementById('geoModeButton'),status=document.getElementById('geoModeStatus')
+ if(geoEnabled){geoEnabled=false;document.body.classList.remove('geoEnabled');geoMap.hidden=true;button.textContent='打开完整地图';status.textContent='完整地图使用 OpenStreetMap 底图；列车位置仍按时刻表推演。';cacheKey='';render();return}
+ button.disabled=true;button.textContent='地图加载中…'
+ try{
+  await loadLeaflet()
+  if(!leafletMap){
+   leafletMap=L.map('geoMap',{preferCanvas:true,zoomControl:true}).setView([35.8,103.5],4)
+   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(leafletMap)
+   geoRenderer=L.canvas({padding:.4})
+   geoStationLayer=L.layerGroup().addTo(leafletMap);geoTrainLayer=L.layerGroup().addTo(leafletMap)
+   geoRailLayers=[L.layerGroup().addTo(leafletMap),L.layerGroup().addTo(leafletMap),L.layerGroup().addTo(leafletMap)]
+   leafletMap.on('moveend zoomend',()=>syncGeoTrains(nowBJ(),layers.map(on),filters.map(on)))
+  }
+  geoEnabled=true;geoMap.hidden=false;document.body.classList.add('geoEnabled')
+  button.textContent='返回模拟地图';status.textContent='地图底图：OpenStreetMap · 位置：时刻表推演，非 GPS 实况'
+  requestAnimationFrame(()=>{leafletMap.invalidateSize();buildGeoRails();buildGeoStations();syncGeoTrains(nowBJ(),layers.map(on),filters.map(on))})
+ }catch(e){
+  status.textContent=String(e.message||e)+'。完整地图需要联网加载。';button.textContent='重试加载地图'
+ }finally{button.disabled=false}
+}
 function reset(){overview=null;routeView=false;following=false;chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
 function theme(v,remember=true){
  light=v
@@ -955,6 +1040,7 @@ function render(){
   }
   points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(angle);if(chosen)g.scale(2,2);else g.scale(.82,.82);if(t.delay){g.strokeStyle=light?'#c36a00':'#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle=light?'#ffffff':'#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=(light?bright:palette)[i%palette.length]||"#ffd979";g.fill();g.restore()}
  shown.textContent=points.length
+ if(geoEnabled){buildGeoRails();buildGeoStations();syncGeoTrains(time,mask,typesOn)}
 }
 let timer
 function schedule(){clearTimeout(timer);timer=setTimeout(render,45)}
