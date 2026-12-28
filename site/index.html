@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="铁路地图"><meta name="theme-color" content="#070e19"><meta name="viewport" content="width=device-width,initial-scale=1"><title>铁路网络模拟数据</title>
+<style>
+*{box-sizing:border-box}body{--bg:#070e19;--panel:#0c1421f7;--line:#273343;--fg:#e7effa;--mut:#8b9bae;--tile:#141f2e;margin:0;background:var(--bg);color:var(--fg);font:14px system-ui;overflow:hidden}body.light{--bg:#e4eef7;--panel:#fffffff5;--line:#ccd6df;--fg:#162337;--mut:#526677;--tile:#edf3f9}canvas{position:absolute;touch-action:none;cursor:grab}header,aside,footer,nav,#detail{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 34px #0002}
+header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify-content:space-between;padding:0 2vw}header:before,aside:before{content:'';position:absolute;top:0;left:22px;width:62px;height:3px;background:#ff586a;box-shadow:0 0 14px #ff586a88}h1{font-size:clamp(17px,1.55vw,26px);margin:0 0 5px;letter-spacing:2px}small,label{display:block;color:var(--mut);font-size:12px;letter-spacing:1px}svg{background:linear-gradient(135deg,#ff6570,#b92845);border-radius:13px;padding:9px;margin-right:15px;box-shadow:0 6px 25px #ff405333}section{display:flex;align-items:center}article{border-left:1px solid var(--line);padding-left:2vw}b{font:600 26px monospace}i{font-style:normal;color:#4ad6b4}aside{top:132px;left:15px;width:310px;padding:21px;max-height:calc(100dvh - 148px);overflow:auto;scrollbar-width:thin}h2{margin:5px 0 18px;font-size:21px}button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--tile);padding:9px;cursor:pointer}button:hover,.on{border-color:#5d819c;background:#518aba32}input{width:100%;cursor:text;min-width:0}div{display:flex;gap:6px;margin-top:9px}div>*{flex:1}label{margin-top:22px}em{display:block;width:30px;height:3px;margin:3px auto 9px;background:currentColor;box-shadow:0 0 9px}u{display:block;border-radius:14px;width:31px;padding:3px;background:#465264;margin:10px auto 2px}u:after{content:'';display:block;background:white;width:12px;height:12px;border-radius:50%}.on u{background:#e04f60}.on u:after{margin-left:auto}#types{display:grid;grid-template-columns:repeat(3,1fr)}#types button{padding:8px 2px;font-size:13px}#types button:not(.on){opacity:.45}footer{bottom:20px;left:calc(50% + 145px);transform:translateX(-50%);padding:7px;white-space:nowrap}nav{right:16px;bottom:20px;display:grid;gap:4px;padding:4px}nav button{font-size:20px;width:42px}#detail{max-height:calc(100dvh - 170px);overflow:auto;top:135px;right:15px;padding:17px;width:265px;line-height:2}#menu{display:none}#results{max-height:130px;overflow:auto;margin-top:6px}#results button{width:100%;text-align:left;margin:2px 0}
+@media(max-width:850px){header{height:74px;inset:7px 7px auto}article,header small,header>i{display:none}#menu{display:block}aside{top:90px;left:7px;max-height:calc(100dvh - 165px);display:none}aside.open{display:block}footer{left:10px;transform:none;bottom:12px}#detail{top:90px}svg{width:39px;height:39px;margin-right:9px}}
+
+@media(max-width:850px){input{font-size:16px}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{bottom:max(16px,env(safe-area-inset-bottom))}#detail{top:auto;bottom:85px;left:10px;right:10px;width:auto;max-height:36dvh}aside{width:min(345px,96vw)}}
+</style>
+<canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路网络模拟数据</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
+<article><b id="num"></b><small>模拟车次</small></article><article><b id="stations"></b><small>城市节点</small></article><article><b id="shown"></b><small>当前显示</small></article><article><b id="late" style="color:#ffc467"></b><small>模拟晚点</small></article><i>●　模拟运行<small>线路示意 · 非实况</small></i><button id="menu" onclick="panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
+<aside id="panel"><small>DISPATCH CONSOLE</small><h2>运行控制台 <i style="float:right;font-size:13px">● 模拟</i></h2>
+<div id="tabs"></div><div><input id="q" placeholder="搜索车次，如 G100"><input id="end" hidden placeholder="到达城市"></div><main id="results"></main>
+<label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾　深色</button><button id="day" onclick="theme(true)">☼　浅色</button></div>
+<label>铁路线网</label><div id="lines"></div>
+<label>车型筛选</label><div id="types"></div><div><button id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
+<label>数据状态</label><p id="source">离线演示 · 虚拟车次</p><a style="color:#55bcd7" href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a style="color:#55bcd7" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><small>© OpenStreetMap contributors · 数据经筛选和投影，站间直线示意</small></aside>
+<footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<strong id="clock"></strong></footer>
+<nav><button onclick="zoom(1.3)">＋</button><button onclick="home()">◎</button><button onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),cities={},trains=[],colors=['#ff5368','#28ded2','#568ad1'],tc=['#ff7882','#63bdff','#45e6d1','#6ce2a5','#ffb056','#bfa2ff','#ffd979'],codes='GDCKTZN';
+for(let s of '齐齐哈尔670,16 哈尔滨747,37 长春720,83 沈阳689,133 大连663,199 锦州637,148 唐山597,180 北京548,170 天津574,201 张家口493,144 呼和浩特420,147 包头376,154 大同460,184 太原459,248 石家庄513,236 保定533,207 济南568,266 青岛664,260 烟台683,226 潍坊619,255 徐州576,333 郑州493,336 洛阳454,338 西安383,347 宝鸡333,342 天水292,331 兰州239,303 西宁189,289 银川308,219 中卫268,245 榆林383,240 延安391,290 武威187,249 张掖122,212 嘉峪关65,182 乌鲁木齐-83,110 成都284,452 绵阳302,413 广元317,382 重庆352,488 贵阳357,561 昆明243,609 大理166,592 丽江152,545 攀枝花218,542 宜宾290,510 泸州322,520 遵义354,529 汉中351,385 安康397,389 襄阳455,403 宜昌441,453 恩施392,466 武汉523,445 岳阳507,487 长沙498,528 衡阳494,572 郴州507,607 韶关516,642 广州524,684 深圳559,707 香港560,721 珠海533,719 佛山510,692 江门504,709 湛江432,743 茂名455,722 南宁383,692 北海411,732 柳州409,637 桂林435,599 贺州472,641 梧州466,675 百色327,672 玉溪246,641 曲靖282,596 凯里395,558 怀化431,550 娄底469,544 常德461,501 张家界427,505 南昌585,500 九江580,465 合肥593,398 南京637,388 芜湖633,416 蚌埠598,368 扬州657,375 南通702,390 苏州687,407 上海719,413 杭州683,451 宁波725,455 温州707,519 福州677,576 泉州654,606 厦门637,622 汕头604,662 惠州562,686 东莞544,692 赣州573,595 吉安574,552 上饶635,495 金华661,484 黄山632,457 景德镇612,472 黄冈548,449 鄂州547,461 信阳499,400 驻马店496,372 商丘538,331 菏泽534,297 邯郸508,282 德州559,239 连云港622,322 盐城659,347 泰安565,286 曲阜566,304 日照642,296 秦皇岛621,166 丹东732,159 吉林762,86 牡丹江819,61 赤峰556,102 通辽639,84 承德578,139 佳木斯833,11'.split(' ')){let [,n,x,y]=s.match(/(.+?)(-?\d+),(\d+)/);cities[n]=[+x,+y]}
+let routes=[
+'北京 天津 德州 济南 泰安 曲阜 徐州 蚌埠 南京 苏州 上海|北京 保定 石家庄 邯郸 郑州 驻马店 信阳 武汉 岳阳 长沙 衡阳 郴州 韶关 广州 深圳 香港|齐齐哈尔 哈尔滨 长春 沈阳 锦州 秦皇岛 唐山 天津|北京 承德 沈阳 大连|北京 张家口 大同 太原 石家庄 德州|张家口 呼和浩特 包头|太原 郑州 洛阳 西安 宝鸡 天水 兰州 西宁|兰州 中卫 银川 西安 汉中 广元 绵阳 成都 重庆 贵阳 昆明|成都 宜宾 贵阳 凯里 怀化 娄底 长沙 南昌 上饶 金华 杭州 上海|郑州 商丘 徐州 连云港 盐城 南通 上海|郑州 襄阳 宜昌 恩施 重庆 遵义 贵阳 柳州 南宁 北海|重庆 泸州 宜宾|武汉 合肥 南京 杭州 宁波 温州 福州 泉州 厦门 汕头 惠州 深圳|武汉 黄冈 九江 南昌 吉安 赣州 惠州|武汉 宜昌|杭州 黄山 上饶 福州|南京 芜湖 黄山 景德镇 南昌|济南 潍坊 青岛 日照 连云港|济南 菏泽 郑州|上海 苏州 南京 扬州 南通|昆明 百色 南宁 柳州 桂林 衡阳|贵阳 桂林 贺州 广州 珠海|南宁 梧州 佛山 广州|长沙 常德 张家界 怀化 桂林|兰州 武威 张掖 嘉峪关 乌鲁木齐|广州 江门 茂名 湛江|沈阳 丹东 大连|青岛 烟台|合肥 蚌埠 商丘',
+'广州 东莞 深圳|珠海 江门 佛山 广州 惠州|长沙 岳阳|南京 扬州 盐城|北京 天津 唐山|成都 绵阳|武汉 鄂州 黄冈|杭州 宁波|长春 吉林|昆明 玉溪|南宁 北海',
+'哈尔滨 长春 沈阳 锦州 秦皇岛 唐山 北京|北京 石家庄 郑州 武汉 长沙 衡阳 桂林 柳州 南宁|哈尔滨 牡丹江 佳木斯 哈尔滨 齐齐哈尔 通辽 赤峰 承德 唐山|吉林 牡丹江|通辽 沈阳|北京 大同 呼和浩特 包头 银川 中卫 兰州 广元 成都 攀枝花 昆明 大理 丽江|包头 榆林 延安 西安 安康 重庆 怀化 柳州 湛江|太原 西安|太原 榆林 银川|宝鸡 广元 重庆 恩施 宜昌 常德 娄底 衡阳 吉安 赣州 厦门|汉中 安康 襄阳 信阳 合肥 芜湖 杭州|洛阳 襄阳 张家界 贵阳 曲靖 昆明|天津 德州 菏泽 商丘 九江 吉安 惠州|石家庄 济南 徐州 合肥 九江 景德镇 金华 温州|南昌 赣州 广州 茂名 北海 南宁|郑州 合肥|武汉 襄阳 西安|重庆 宜宾 昆明|长沙 赣州 汕头|南京 合肥 黄山|郑州 太原 大同|柳州 梧州 茂名|青岛 烟台 潍坊 日照 徐州'
+].map(a=>a.split('|').map(s=>s.split(' ')));
+
+const schedules={}
+function add(id,k,path){
+ const plan=schedules[id],idx=trains.length,delay=idx%17===6
+ const distances=plan?plan[2]:path.slice(1).map((n,j)=>{let [a,b]=cities[path[j]],[c,d]=cities[n];return Math.hypot(a-c,b-d)*4.55})
+ const km=distances.reduce((a,b)=>a+b,0),stop=delay?300:120, ramp=150
+ const limit={G:320,D:235,C:190,K:115,T:135,Z:155,N:135}[id[0]]
+ const speed=plan?km*3600/(plan[1]-stop*(distances.length-1)-ramp*distances.length):limit*(.89+.11*(idx%11)/10)
+ let elapsed=0,total=0
+ const legs=distances.map((d,j)=>{
+ const v=Math.min(speed/3600,d/ramp),duration=d/v+ramp
+ const leg={j,d,v,start:elapsed,duration,total}
+ elapsed+=duration+(j<distances.length-1?stop:0);total+=d;return leg})
+ const cycle=plan?86400:elapsed+900
+ trains.push({id,k,path,delay,legs,km,cycle,departure:plan?plan[0]:(idx*.618%1)*cycle,ramp})
+}
+function motion(t,seconds){
+ const phase=t.legs[0].ramp?Math.max(seconds,t.start):((seconds-t.departure)%t.cycle+t.cycle)%t.cycle
+ let leg=t.legs.findLast(l=>l.start<=phase),{j,d,v,start,duration,total}=leg
+ let u=phase-start,r=leg.ramp||t.ramp,left=duration-u
+ let speed=v*Math.max(0,Math.min(1,u/r,left/r))
+ let dist=left<=0?d:u<r?v*u*u/(2*r):left<r?d-v*left*left/(2*r):v*(u-r/2)
+ let status=left<=0?(j===t.legs.length-1?'终到待发':'停站'):u<r?'加速':left<r?'减速':'巡航'
+ if(seconds<t.start)status="待发";return {j,f:j+(d?dist/d:0),speed:speed*3600,remaining:Math.max(0,d-dist),status,progress:(total+dist)/t.km}
+}
+function telemetry(t,m){
+ const a=escaped(t.path[m.j]),b=escaped(t.path[m.j+1]),stopped=m.remaining===0
+ const info=document.getElementById('telemetry');if(!info)return
+ const label=(stopped?b:a+' → '+b)+' · '+m.status
+ const key=label+Math.round(m.speed)+'/'+m.remaining.toFixed(1)
+ if(info.dataset.key===key)return
+ info.dataset.key=key
+ info.innerHTML='<small>模拟时速</small><b style="color:#39c7b2">'+Math.round(m.speed)+'</b> km/h<br>'+label+'<br><progress style="width:100%;accent-color:#39c7b2" max="1" value="'+m.progress+'"></progress><small>'+(stopped?'已到达 '+b:'距 '+b+' 约 '+m.remaining.toFixed(1)+' km')+'</small>'
+}
+
+routes.forEach((list,k)=>list.forEach(path=>{for(let j=0;j<path.length*2;j++)add(['GD'[j%2],'C','KTZ'[j%3]][k]+(100+trains.length),k,j%2?path.slice().reverse():path)}))
+num.textContent=trains.length;stations.textContent=Object.keys(cities).length;late.textContent=trains.filter(t=>t.delay).length
+function buttons(el,arr,fn){return arr.map((v,j)=>{let b=document.createElement('button');if(el===results)b.textContent=v;else b.innerHTML=v;b.className='on';b.onclick=()=>fn?fn(j):b.classList.toggle('on');el.append(b);return b})}
+let layers=buttons(lines,['高铁','城际','普速'].map((s,i)=>'<em style="color:'+colors[i]+'"></em>'+s+'<u></u>')),filters=buttons(types,[...codes].map((s,i)=>'<span style="color:'+tc[i]+'">●</span> '+s+' '+trains.filter(t=>t.id.startsWith(s)).length)),mode=0,chosen=null,light=false
+let tabsList=buttons(tabs,['搜车次','搜车站','两站直达'],j=>{mode=j;tabsList.forEach((b,i)=>b.classList.toggle('on',i==j));q.placeholder=['搜索车次，如 G100','输入城市，如 北京','出发城市'][j];end.hidden=j!=2;q.value=end.value=results.innerHTML=''})
+tabsList[0].click()
+function search(){let a=q.value.trim().toUpperCase().replace(/站$/,''),b=end.value.trim().replace(/站$/,'');results.innerHTML='';if(!a||mode==2&&!b)return;let list=trains.filter(t=>mode==0?t.id.startsWith(a):mode==1?t.path.some(n=>n.includes(a)):t.path.includes(a)&&t.path.indexOf(b)>t.path.indexOf(a));if(!list.length)results.textContent='模拟路网中暂无匹配';list=list.slice(0,100);buttons(results,list.map(t=>t.id+'　'+t.path[0]+' → '+t.path.at(-1)),j=>select(list[j]))}
+q.oninput=end.oninput=search;q.onkeydown=end.onkeydown=e=>{if(e.key=='Enter')results.firstChild?.click?.()}
+function escaped(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function select(t){chosen=t;panel.classList.remove('open');detail.hidden=false;detail.innerHTML='<button style="float:right" onclick="chosen=null;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><br><i>'+(t.start?'计划时刻 · 无正晚点数据':t.delay?'模拟晚点':'模拟正点')+'</i><section id="telemetry" style="display:block;border-block:1px solid var(--line);padding:10px 0;margin-top:8px"></section><p>'+escaped(t.path.join(' → '))+'</p><small>'+(t.start?'站间直线估算 · 非实测速度':'里程、速度及停站均为模拟')+'</small>';home();if(w<=850){let m=motion(t,(Date.now()+28800000)/1000),[a,b]=pos(t.path[m.j]),[A,B]=pos(t.path[m.j+1]);x+=w/2-a-(A-a)*(m.f-m.j);y+=h*.34-b-(B-b)*(m.f-m.j)}}
+function reset(){chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
+function theme(v){light=v;document.body.classList.toggle('light',v);day.classList.toggle('on',v);dark.classList.toggle('on',!v)}
+let w,h,x,y,z,cx,cy,drag,points=[]
+function home(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let l=w>850?325:0;cx=(l+w)/2;cy=h/2+(l?35:9);z=Math.min((w-l)/620,(h-(l?168:145))/740);x=cx-488*z;y=cy-380*z}
+onresize=home;home()
+function zoom(a,X=cx,Y=cy){a=Math.min(8,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
+c.onwheel=e=>zoom(e.deltaY>0?.88:1.13,e.clientX,e.clientY)
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX-x,e.clientY-y,x,y]}
+c.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1]}}
+c.onpointerup=e=>{if(drag&&Math.hypot(x-drag[2],y-drag[3])<5){let p=points.find(([a,b])=>Math.hypot(a-e.clientX,b-e.clientY)<10);if(p)select(p[2])}drag=null}
+function pos(n){let [a,b]=cities[n];return [x+a*z,y+b*z]}
+function line(path,color,width){g.beginPath();path.forEach(n=>g.lineTo(...pos(n)));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+let last=performance.now(),on=b=>b.classList.contains('on')
+function render(now){requestAnimationFrame(render);if(now-last<100)return;const time=(Date.now()+28800000)/1000;last=now;clock.textContent=new Date(time*1000).toISOString().slice(11,19);g.clearRect(0,0,w,h)
+g.fillStyle=light?'#cfdfea':'#111e2e';for(let a=x%25;a<w;a+=25)for(let b=y%25;b<h;b+=25)g.fillRect(a,b,1.5,1.5)
+g.fillStyle=light?'#52789744':'#6f8aa546';g.font='bold 16px system-ui';for(let [n,a,b] of [['内 蒙 古',255,120],['青 海',95,360],['四 川',175,456],['云 南',175,665],['东 海',780,512],['黄 海',741,308],['南 海',617,763],['黑 龙 江',810,-20]])g.fillText(n,x+a*z,y+b*z)
+g.globalAlpha=chosen?.23:.87;for(let k of [2,0,1])if(on(layers[k]))for(let p of routes[k]){line(p,colors[k]+'19',7);line(p,colors[k],k==2?1.4:2.3)}g.globalAlpha=1
+if(chosen)line(chosen.path,'#ffbc54',4)
+points=[];for(let t of chosen?[chosen]:trains){if(!chosen&&(time<t.start||time>=t.finish))continue;let i=codes.indexOf(t.id[0]);if(!chosen&&((i>=0&&!on(filters[i]))||!on(layers[t.k])||on(delay)&&!t.delay))continue
+let m=motion(t,time);if(chosen)telemetry(t,m);let {j,f}=m,[a,b]=pos(t.path[j]),[A,B]=pos(t.path[j+1]),X=a+(A-a)*(f-j),Y=b+(B-b)*(f-j);points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(Math.atan2(B-b,A-a));if(chosen)g.scale(2,2);if(t.delay){g.strokeStyle='#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle='#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=tc[i]||"#ffd979";g.fill();g.restore()}
+shown.textContent=points.length
+for(let n in cities){let [a,b]=pos(n),major='北京 哈尔滨 沈阳 西安 太原 济南 郑州 南宁 广州 武汉 长沙 昆明 成都 重庆 上海 兰州 南京 杭州 贵阳 福州 南昌 呼和浩特'.includes(n);if(!major&&z<1.55&&!chosen?.path.includes(n))continue;g.fillStyle=light?'#17283b':'#e2ecff';g.strokeStyle=light?'#e4eef7':'#08111f';g.lineWidth=3;g.beginPath();g.arc(a,b,major?3:2,0,7);g.stroke();g.fill();g.font=(major?'bold 13':'11')+'px system-ui';g.strokeText(n,a+6,b-5);g.fillText(n,a+6,b-5)}
+}requestAnimationFrame(render)
+</script><script src="feed.js"></script></html>
