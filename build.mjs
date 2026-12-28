@@ -77,6 +77,29 @@ const intlRecords=[
   [intlStops[0],secOf(34,6),secOf(34,6),-1]
  ]]
 ]
+const weekdayOffsets=wd=>intlDays.filter(offset=>new Date(midnight+offset*86400000).getUTCDay()===wd)
+const bj=secOf
+const beijingIntl=internationalStop('北京',116.427,39.904)
+const jiningIntl=internationalStop('集宁南',113.115,40.993)
+const erenhotIntl=internationalStop('二连',111.979,43.653)
+const zamynIntl=internationalStop('扎门乌德',111.9,43.72)
+const ulaanbaatarIntl=internationalStop('乌兰巴托',106.883,47.907)
+const irkutskIntl=internationalStop('伊尔库茨克',104.296,52.286)
+const dandongIntl=internationalStop('丹东',124.356,40.0)
+const sinuijuIntl=internationalStop('新义州',124.398,40.1)
+const pyongyangIntl=internationalStop('平壤',125.754,39.039)
+const kunmingSouthIntl=internationalStop('昆明南',102.727,25.018)
+const vientianeIntl=internationalStop('万象',102.712,18.006)
+intlRecords.push(
+ ['V3',weekdayOffsets(3),[[beijingIntl,bj(7,27),bj(7,27),-1],[ulaanbaatarIntl,bj(38,35),bj(38,35),-1],[irkutskIntl,bj(62,55),bj(62,55),-1]]],
+ ['V4',weekdayOffsets(6),[[irkutskIntl,bj(6,58),bj(6,58),-1],[ulaanbaatarIntl,bj(30,38),bj(30,38),-1],[beijingIntl,bj(62,35),bj(62,35),-1]]],
+ ['V23',weekdayOffsets(2),[[beijingIntl,bj(7,27),bj(7,27),-1],[jiningIntl,bj(15,27),bj(15,43),-1],[erenhotIntl,bj(20,18),bj(24,59),-1],[zamynIntl,bj(25,25),bj(26,40),-1],[ulaanbaatarIntl,bj(38,35),bj(38,35),-1]]],
+ ['V24',weekdayOffsets(4),[[ulaanbaatarIntl,bj(7,18),bj(7,18),-1],[zamynIntl,bj(18,50),bj(20,35),-1],[erenhotIntl,bj(21,0),bj(26,0),-1],[jiningIntl,bj(30,37),bj(30,55),-1],[beijingIntl,bj(38,35),bj(38,35),-1]]],
+ ['K27',[1,3,4,6].flatMap(weekdayOffsets),[[beijingIntl,bj(17,26),bj(17,26),-1],[dandongIntl,bj(31,22),bj(34,0),-1],[sinuijuIntl,bj(35,40),bj(37,39),-1],[pyongyangIntl,bj(41,7),bj(41,7),-1]]],
+ ['K28',[1,3,4,6].flatMap(weekdayOffsets),[[pyongyangIntl,bj(9,26),bj(9,26),-1],[sinuijuIntl,bj(14,2),bj(15,43),-1],[dandongIntl,bj(16,23),bj(18,31),-1],[beijingIntl,bj(32,40),bj(32,40),-1]]],
+ ['D87',intlDays,[[kunmingSouthIntl,bj(8,8),bj(8,8),-1],[vientianeIntl,bj(17,44),bj(17,44),-1]]],
+ ['D88',intlDays,[[vientianeIntl,bj(9,0),bj(9,0),-1],[kunmingSouthIntl,bj(18,34),bj(18,34),-1]]]
+)
 for(const [id,days,path] of intlRecords){
  const idx=records.findIndex(r=>r[0]===id)
  if(idx>=0){
