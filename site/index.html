@@ -640,7 +640,13 @@ let layers=buttons(lines,['高速','城际/动集','普速'].map((s,i)=>'<em sty
 buildFilters()
 let tabsList=buttons(tabs,['搜车次','搜车站','两站直达'],j=>{mode=j;tabsList.forEach((b,i)=>b.classList.toggle('on',i==j));q.placeholder=['搜索车次，如 G100','北京含各站，输入北京站精确查','出发城市'][j];swap.hidden=end.hidden=j!=2;q.value=end.value=results.innerHTML=''})
 tabsList[0].click()
-q.oninput=end.oninput=e=>{clearTimeout(searchTimer);results.replaceChildren();if(!e.isComposing)searchTimer=setTimeout(search,160)}
+function scheduleSearch(e){
+ clearTimeout(searchTimer);results.replaceChildren()
+ if(e?.isComposing||q.isComposing||end.isComposing)return
+ searchTimer=setTimeout(search,100)
+}
+q.oninput=end.oninput=scheduleSearch
+for(const input of [q,end])input.addEventListener('compositionend',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,0)})
 q.onkeydown=end.onkeydown=e=>{
  if(e.key!=='Enter'||e.isComposing)return
  if(mode===2&&e.target===q&&!end.value){end.focus();return}
