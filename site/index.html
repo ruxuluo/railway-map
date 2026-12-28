@@ -6,6 +6,7 @@ header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify
 @media(max-width:850px){input{font-size:16px}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{bottom:max(16px,env(safe-area-inset-bottom))}#detail{top:auto;bottom:85px;left:10px;right:10px;width:auto;max-height:43dvh}aside{width:min(345px,96vw)}}
 #notice{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 6px 22px #0004}#starred{flex-wrap:wrap}#starred button{flex:none}#telemetry{display:block;padding:8px 0;border-block:1px solid var(--line);margin-top:8px}summary{cursor:pointer;margin:9px 0;color:var(--fg)}table{width:100%;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}th{color:var(--mut)}td{border-top:1px solid var(--line)}td small{display:inline}a{color:#3ab4bc}#results{max-height:210px}#detail{width:290px}#detail progress{height:7px}#source{font-size:12px;color:var(--mut)}body{background:#081321}body.light{background:#c7deef}
 @media(max-width:850px){#detail{width:auto;max-height:49dvh;bottom:70px;line-height:1.65;padding:13px}#detail:has(details[open]){max-height:72dvh}#detail small{letter-spacing:0}#notice{width:80%}#panel{z-index:3}}
+@media(max-width:420px){footer{font-size:12px;padding:8px!important}#clockDate{display:none}}
 </style>
 <canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:#ffc467"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="menu" onclick="chosen=null;panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
@@ -15,7 +16,7 @@ header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify
 <label>铁路线网</label><div id="lines"></div>
 <label>车型筛选</label><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
 <label>数据与许可</label><p id="source">正在载入当日计划</p><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
-<footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<strong id="clock"></strong></footer>
+<footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<span id="clockDate"></span> <time id="clock" style="font-weight:700"></time> <button id="syncBadge" style="font-size:11px;padding:3px 5px" onclick="syncClock()">设备时间</button></footer>
 <nav><button onclick="zoom(1.3)">＋</button><button onclick="home()">◎</button><button onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
 <script>
 async function assemble(version,day,baseURL){
@@ -89,7 +90,65 @@ async function readDay(version,day){
 }
 const c=document.querySelector('canvas'),g=c.getContext('2d'),cities={},trains=[],colors=['#ff5368','#28ded2','#568ad1'],tc=['#ff7882','#63bdff','#45e6d1','#6ce2a5','#ffb056','#bfa2ff','#ffd979'],codes='GDCKTZN';
 let routes=[],landPaths=[],activeDay=0,stamp=0,busy=false,checked=0,following=false,archive=false
-const nowBJ=()=>Date.now()/1000+28800
+// Schedule timestamps are seconds on a UTC+8 wall-clock axis.
+let offsetMs=0,lastSync=0,clockTimer,clockBusy=false,displayDay=0
+const nowBJ=()=>(Date.now()+offsetMs+28800000)/1000
+function paintClock(){
+ const instant=new Date(Math.floor(nowBJ()*1000))
+ const iso=instant.toISOString()
+ clock.textContent=iso.slice(11,19)
+ clock.dateTime=iso.slice(0,19)+'+08:00'
+ document.getElementById('clockDate').textContent=iso.slice(5,10)
+ const day=Math.floor(instant.getTime()/86400000)
+ if(displayDay&&day!==displayDay)checkFeed()
+ displayDay=day
+}
+function tickClock(){
+ clearTimeout(clockTimer)
+ if(document.hidden)return
+ paintClock()
+ clockTimer=setTimeout(tickClock,1002-((Date.now()+offsetMs)%1000))
+ render()
+}
+async function syncClock(){
+ if(clockBusy||document.hidden||location.protocol==='file:')return
+ clockBusy=true
+ const badge=document.getElementById('syncBadge')
+ badge.textContent='校时中'
+ try{
+  const samples=[]
+  for(let i=0;i<3;i++){
+   if(document.hidden)break
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000)
+   try{
+    const start=Date.now(),p=performance.now()
+    const response=await fetch('./version.json?clock='+start+'-'+i,{method:'HEAD',cache:'no-store',signal:controller.signal})
+    const elapsed=performance.now()-p,server=Date.parse(response.headers.get('Date'))
+    if(!response.ok||!Number.isFinite(server)||elapsed>2000||Math.abs(Date.now()-start-elapsed)>250||Number(response.headers.get('Age'))>0)continue
+    samples.push(server+500-start-elapsed/2)
+    if(i<2)await new Promise(resolve=>setTimeout(resolve,260))
+   }catch{}finally{clearTimeout(timer)}
+  }
+  samples.sort((a,b)=>a-b)
+  if(samples.length<2||samples.at(-1)-samples[0]>1800)throw Error('No consistent time samples')
+  const median=samples.length===2?(samples[0]+samples[1])/2:samples[1]
+  offsetMs=Math.abs(median)<600?0:Math.round(median)
+  lastSync=Date.now()
+  badge.textContent='已校时'
+  badge.title='网站服务器时间 · 点击重新校时'
+ }catch{
+  badge.textContent=lastSync?'上次校时':'设备时间'
+  badge.title='网络校时暂不可用 · 点击重试'
+ }finally{
+  clockBusy=false;tickClock()
+  if(activeDay&&activeDay!==Math.floor(nowBJ()/86400)*86400000)checkFeed()
+ }
+}
+function wakeClock(){
+ if(document.hidden){clearTimeout(clockTimer);return}
+ if(drag){drag=null;fingers.clear();for(const el of [base,c])el.style.transform=''}
+ tickClock();checkFeed();syncClock()
+}
 const dateText=s=>new Date(s*1000).toISOString().slice(5,10)
 const hm=s=>new Date(s*1000).toISOString().slice(11,16)
 function hydrate(t){
@@ -170,11 +229,12 @@ async function refreshData(){
   if(activeDay===day&&stamp===version){notice.hidden=true;return}
   const data=await readDay(version,day)
   if(!data.list?.length)throw Error('当天暂无计划')
+  if(day!==Math.floor(nowBJ()/86400)*86400000)return
   install(data,day,version)
   if(data.degraded){stamp=0;source.textContent+=' · 轨迹暂不可用，使用站间估算'}
  }catch(e){
   console.error(e);notice.hidden=false;notice.textContent=activeDay?'更新失败，当前为 '+dateText(activeDay/1000)+' 计划 · 点此重试':'时刻表加载失败（'+String(e.message||'网络异常').slice(0,55)+'）· 点此重试'
- }finally{busy=false}
+ }finally{busy=false;if(day!==Math.floor(nowBJ()/86400)*86400000)queueMicrotask(checkFeed)}
 }
 function checkFeed(){if(activeDay!==Math.floor(nowBJ()/86400)*86400000||Date.now()-checked>3600000)refreshData()}
 function loadLand(){
@@ -381,7 +441,7 @@ function paintBase(mask,scale){
 }
 function render(){
  if(document.hidden||drag)return
- const time=(Date.now()+28800000)/1000,tick=Math.floor(time)
+ const time=nowBJ(),tick=Math.floor(time)
  if(chosen&&following){const [a,b]=locationAt(chosen,motion(chosen,time));if(Math.abs(a-cx)>12||Math.abs(b-(w<=850?h*.32:cy))>12)centerTrain(chosen)}
  const mask=layers.map(on),typesOn=filters.map(on)
  const key=[x,y,z,w,h,light,dense,chosen?.id,mask].join('|')
@@ -392,7 +452,7 @@ function render(){
  const scale=z/Math.min((w-(w>850?325:0))/620,(h-(w>850?168:145))/740)*(dense?3:1)
  if(oldRoutes!==routes)prepare()
  if(refresh){paintBase(mask,scale);cacheKey=key}
- clock.textContent=new Date(time*1000).toISOString().slice(11,19)
+
  g.clearRect(0,0,w,h);points=[]
  const cell=scale<1.7?42:scale<3?27:scale<6?19:12,occupied=new Set()
  for(const t of chosen?[chosen]:visibleTrains(time)){
@@ -414,7 +474,9 @@ function render(){
 let timer
 function schedule(){clearTimeout(timer);timer=setTimeout(render,45)}
 document.addEventListener('click',schedule)
-document.addEventListener('visibilitychange',schedule)
+document.addEventListener('visibilitychange',wakeClock)
+window.addEventListener('pageshow',e=>{if(e.persisted)wakeClock()})
+window.addEventListener('online',wakeClock)
 window.addEventListener('resize',schedule)
 c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.max(-200,Math.min(200,e.deltaY))*.0016),e.clientX,e.clientY);schedule()}
 const fingers=new Map()
@@ -451,6 +513,5 @@ c.onpointerup=c.onpointercancel=e=>{
  }
  render()
 }
-setInterval(render,1000);render()
-favorites();loadLand();refreshData();setInterval(checkFeed,60000);document.addEventListener('visibilitychange',checkFeed)
+tickClock();favorites();loadLand();refreshData();syncClock();setInterval(checkFeed,60000);setInterval(syncClock,600000)
 </script></html>
