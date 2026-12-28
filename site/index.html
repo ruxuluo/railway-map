@@ -322,7 +322,7 @@ function install(data,day,version,meta={}){
  for(const t of data.list)setOffset(t,corrections.get(t.start+'|'+t.id)||0)
  const selected=chosen,wasFollowing=following
  archive=data.archive
- Object.keys(cities).forEach(n=>delete cities[n]);Object.assign(cities,data.stations)
+ Object.keys(cities).forEach(n=>delete cities[n]);Object.assign(cities,data.stations);geoStationsRef=null
  routes=data.paths
  for(const e of routes){
   e.left=e.top=Infinity;e.right=e.bottom=-Infinity
@@ -757,6 +757,10 @@ function syncGeoLayerVisibility(){
   if(layers[i]?.classList.contains('on')){if(!leafletMap.hasLayer(layer))layer.addTo(leafletMap)}
   else if(leafletMap.hasLayer(layer))leafletMap.removeLayer(layer)
  })
+ if(leafletMap){
+  if(leafletMap.getZoom()>=6){if(!leafletMap.hasLayer(geoStationLayer))geoStationLayer.addTo(leafletMap)}
+  else if(leafletMap.hasLayer(geoStationLayer))leafletMap.removeLayer(geoStationLayer)
+ }
 }
 function syncGeoTrains(time,mask,typesOn){
  if(!geoEnabled||!leafletMap||!routes.length)return
@@ -1040,7 +1044,7 @@ function render(){
   }
   points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(angle);if(chosen)g.scale(2,2);else g.scale(.82,.82);if(t.delay){g.strokeStyle=light?'#c36a00':'#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle=light?'#ffffff':'#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=(light?bright:palette)[i%palette.length]||"#ffd979";g.fill();g.restore()}
  shown.textContent=points.length
- if(geoEnabled){buildGeoRails();buildGeoStations();syncGeoTrains(time,mask,typesOn)}
+ if(geoEnabled){buildGeoRails();buildGeoStations();syncGeoLayerVisibility();syncGeoTrains(time,mask,typesOn)}
 }
 let timer
 function schedule(){clearTimeout(timer);timer=setTimeout(render,45)}
