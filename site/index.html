@@ -45,8 +45,8 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
 #types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}.backupTools{display:flex;gap:8px;margin:8px 0}.backupTools button,.fileButton{flex:1;text-align:center;cursor:pointer}.fileButton input{display:none}#freshness{display:block;margin-top:5px;line-height:1.5}
-.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}.stationModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px}.stationModal[hidden]{display:none}.stationBackdrop{position:absolute;inset:0;background:#050a12b8;backdrop-filter:blur(3px)}.stationDialog{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 36px));max-height:min(78dvh,720px);padding:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0007;overflow:hidden}.stationModalHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 18px;border-bottom:1px solid var(--line)}.stationModalHead h2{margin:0 0 4px}.stationModalHead button{font-size:22px;line-height:1;padding:6px 11px}.stationModalList{display:flex;flex-direction:column;gap:7px;padding:12px;overflow:auto;overscroll-behavior:contain}.stationTrain{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:58px;text-align:left;padding:11px 13px}.stationTrainMain{font-weight:700}.stationTrain small{line-height:1.45}.stationModalEmpty{padding:14px;color:var(--mut)}body.modalOpen{overflow:hidden}
-@media(max-width:850px){.stationModal{align-items:end;padding:0}.stationDialog{width:100%;max-height:min(88dvh,780px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}.stationModalHead{position:sticky;top:0;background:var(--panel);padding:16px}.stationModalList{padding:10px 12px 14px}.stationTrain{min-height:64px;padding:13px 14px}}
+.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}.stationModal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px}.stationModal[hidden]{display:none}.stationBackdrop{position:absolute;inset:0;background:#050a12b8;backdrop-filter:blur(3px)}.stationDialog{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 36px));max-height:min(78dvh,720px);padding:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px #0007;overflow:hidden}.stationModalHead{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 18px;border-bottom:1px solid var(--line)}.stationModalHead h2{margin:0 0 4px}.stationModalHead button{font-size:22px;line-height:1;padding:6px 11px}.stationModalList{display:flex;flex-direction:column;gap:7px;padding:12px;overflow:auto;overscroll-behavior:contain}.stationModalTools{display:flex;flex-direction:column;gap:8px;padding:10px 12px 0;margin:0}.stationModalFilters{display:flex;gap:7px;margin:0}.stationModalFilters button{flex:1;padding:7px}.stationModalTools input{width:100%;padding:9px 11px}.stationTrain{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:58px;text-align:left;padding:11px 13px}.stationTrainMain{font-weight:700}.stationTrainTimes{line-height:1.5}.stationTrain small{line-height:1.45}.stationCountdown{color:var(--mut);white-space:nowrap}.stationModalEmpty{padding:14px;color:var(--mut)}body.modalOpen{overflow:hidden}
+@media(max-width:850px){.stationModal{align-items:end;padding:0}.stationDialog{width:100%;max-height:min(88dvh,780px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}.stationModalHead{position:sticky;top:0;background:var(--panel);padding:16px}.stationModalList{padding:10px 12px 14px}.stationModalTools{padding:9px 12px 0}.stationTrain{min-height:64px;padding:13px 14px}}
 </style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
@@ -62,6 +62,7 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
  <div class="stationBackdrop" onclick="closeStationModal()"></div>
  <section class="stationDialog" role="dialog" aria-modal="true" aria-labelledby="stationModalTitle">
   <div class="stationModalHead"><div><h2 id="stationModalTitle"></h2><small>选择车次查看运行详情</small></div><button id="stationModalClose" type="button" aria-label="关闭车次列表" onclick="closeStationModal()">×</button></div>
+  <div class="stationModalTools"><div class="stationModalFilters" role="group" aria-label="车次方向"><button type="button" class="on" data-station-filter="all" onclick="setStationModalFilter('all')">全部</button><button type="button" data-station-filter="arrive" onclick="setStationModalFilter('arrive')">到达</button><button type="button" data-station-filter="depart" onclick="setStationModalFilter('depart')">出发</button></div><input id="stationModalQuery" type="search" autocomplete="off" aria-label="搜索车次号" placeholder="搜索车次号，如 V3"></div>
   <div id="stationModalList" class="stationModalList"></div>
  </section>
 </div>
@@ -190,6 +191,7 @@ function tickClock(){
  clearTimeout(clockTimer)
  if(document.hidden)return
  paintClock()
+ refreshStationCountdowns()
  clockTimer=setTimeout(tickClock,1002-((Date.now()+offsetMs)%1000))
  render()
 }
@@ -443,17 +445,19 @@ async function loadStationIndex(){
  stationIndexLoaded=true
  if(mode===1&&q.value.trim())search()
 }
-let stationModalName='',stationModalTrigger=null
+const stationModalQueryInput=document.getElementById('stationModalQuery')
+let stationModalName='',stationModalTrigger=null,stationModalFilter='all',stationModalQuery=''
 function stationBoardItems(name){
- const target=normalize(name),now=nowBJ(),rows=[]
+ const target=normalize(name),now=nowBJ(),query=stationModalQuery.trim().toUpperCase(),rows=[]
  for(const t of trains){
-  if(t.finish<now)continue
+  if(t.finish<now||query&&!t.id.toUpperCase().includes(query))continue
   for(let i=0;i<t.path.length;i++){
    if(normalize(t.path[i])!==target)continue
-   const arr=i?t.base+t.links[i-1][2]:0,dep=i<t.links.length?t.base+t.links[i][1]:0
-   if(arr<now&&dep<now)continue
-   const at=arr>=now?arr:dep
-   rows.push({t,at,arr,dep,i})
+   const arr=i?t.base+t.links[i-1][2]:null,dep=i<t.links.length?t.base+t.links[i][1]:null
+   const hasArr=arr!==null&&arr>=now,hasDep=dep!==null&&dep>=now
+   if(stationModalFilter==='arrive'&&!hasArr||stationModalFilter==='depart'&&!hasDep||stationModalFilter==='all'&&!hasArr&&!hasDep)continue
+   const at=stationModalFilter==='arrive'?arr:stationModalFilter==='depart'?dep:Math.min(...[arr,dep].filter(v=>v!==null&&v>=now))
+   rows.push({t,at,arr,dep,hasArr,hasDep,i})
   }
  }
  rows.sort((a,b)=>a.at-b.at||a.t.id.localeCompare(b.t.id))
@@ -462,32 +466,48 @@ function stationBoardItems(name){
 function renderStationModal(){
  if(!stationModalName)return
  stationModalTitle.textContent=stationModalName
+ const scroll=stationModalList.scrollTop
  stationModalList.replaceChildren()
  const rows=stationBoardItems(stationModalName)
  if(!rows.length){
   const empty=document.createElement('p')
   empty.className='stationModalEmpty'
-  empty.textContent=activeDay?'该站暂无后续到发计划':'时刻表仍在加载，稍后会自动更新'
+  empty.textContent=!activeDay?'时刻表仍在加载，稍后会自动更新':stationModalQuery?'没有匹配的后续车次':'该筛选下暂无后续车次'
   stationModalList.append(empty)
   return
  }
  for(const row of rows.slice(0,100)){
-  const btn=document.createElement('button'),main=document.createElement('span'),sub=document.createElement('small')
-  btn.className='stationTrain'
-  main.className='stationTrainMain'
-  main.textContent=row.t.id+' · '+(row.arr>=nowBJ()?'到站':'发车')+' '+hm(row.at)
-  sub.textContent=row.t.path[0]+' → '+row.t.path.at(-1)+(row.arr>=nowBJ()&&row.dep>row.arr?' · '+hm(row.dep)+' 发':'')+(row.t.delay?' · 手动晚点 '+row.t.delay+' 分':'')
-  btn.append(main,sub)
-  btn.onclick=()=>{closeStationModal();select(row.t)}
-  stationModalList.append(btn)
+  const btn=document.createElement('button'),main=document.createElement('span'),times=document.createElement('small'),sub=document.createElement('small')
+  btn.className='stationTrain';main.className='stationTrainMain';times.className='stationTrainTimes'
+  const when=n=>(dateText(n)===dateText(nowBJ())?'':dateText(n)+' ')+hm(n)
+  main.textContent=row.t.id
+  times.textContent=[row.hasArr?'到 '+when(row.arr):'',row.hasDep?'发 '+when(row.dep):''].filter(Boolean).join('  /  ')
+  if(row.hasArr){const c=document.createElement('span');c.className='stationCountdown';c.dataset.target=row.arr;c.dataset.kind='到站';times.append(c)}
+  if(row.hasDep){const c=document.createElement('span');c.className='stationCountdown';c.dataset.target=row.dep;c.dataset.kind='发车';times.append(c)}
+  sub.textContent=row.t.path[0]+' → '+row.t.path.at(-1)+(row.t.delay?' · 手动晚点 '+row.t.delay+' 分':'')
+  btn.append(main,times,sub);btn.onclick=()=>{closeStationModal();select(row.t)};stationModalList.append(btn)
  }
- if(rows.length>100){
-  const more=document.createElement('small');more.className='stationModalEmpty';more.textContent='还有 '+(rows.length-100)+' 趟，当前显示最近 100 趟'
-  stationModalList.append(more)
+ if(rows.length>100){const more=document.createElement('small');more.className='stationModalEmpty';more.textContent='还有 '+(rows.length-100)+' 趟，当前显示最近 100 趟';stationModalList.append(more)}
+ stationModalList.scrollTop=scroll
+ refreshStationCountdowns()
+}
+function refreshStationCountdowns(){
+ if(stationModal.hidden)return
+ const now=nowBJ()
+ for(const el of stationModalList.querySelectorAll('.stationCountdown')){
+  const remaining=Number(el.dataset.target)-now,kind=el.dataset.kind
+  el.textContent=remaining>0?(remaining<60?' · '+kind+'即将开始':' · '+kind+'还有 '+intervalLabel(remaining)):' · '+kind+'已过'
  }
 }
+function setStationModalFilter(filter){
+ stationModalFilter=filter
+ for(const b of document.querySelectorAll('[data-station-filter]'))b.classList.toggle('on',b.dataset.stationFilter===filter)
+ renderStationModal()
+}
+stationModalQueryInput.oninput=()=>{stationModalQuery=stationModalQueryInput.value;renderStationModal()}
 function openStationModal(name,trigger){
- stationModalName=name;stationModalTrigger=trigger
+ stationModalName=name;stationModalTrigger=trigger;stationModalFilter='all';stationModalQuery='';stationModalQueryInput.value=''
+ for(const b of document.querySelectorAll('[data-station-filter]'))b.classList.toggle('on',b.dataset.stationFilter==='all')
  renderStationModal()
  stationModal.hidden=false
  document.body.classList.add('modalOpen')
