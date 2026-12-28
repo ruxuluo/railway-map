@@ -27,7 +27,7 @@ await rows('stops',r=>{if(+r.stop_lat&&+r.stop_lon)stations.set(r.stop_id,[r.sto
 await rows('routes',r=>routes.set(r.route_id,r.route_short_name||r.route_long_name))
 await rows('trips',r=>{
  const days=dates.flatMap((d,i)=>services[i].has(r.service_id)?[i-4]:[])
- if(days.length)trips.set(r.trip_id,[r.trip_short_name||routes.get(r.route_id)||r.trip_id,days,[]])
+ if(days.length)trips.set(r.trip_id,[r.trip_short_name||routes.get(r.route_id)||r.trip_id,days,[],r.shape_id])
 })
 const sec=s=>s?s.split(':').reduce((a,b)=>a*60+Number(b),0):NaN
 await rows('stop_times',r=>{
@@ -39,4 +39,74 @@ const records=[...trips.values()].filter(([,days,p])=>{
  return p.length>1&&p.every((s,i)=>s[2]>=s[1]&&(!i||s[1]>=p[i-1][2]))
 })
 if(!records.some(t=>t[1].includes(0)))throw Error('No current services; retaining previous deployment')
+const shapes=new Map()
+await rows('shapes',r=>{
+ const id=r.shape_id
+ if(!shapes.has(id))shapes.set(id,[])
+ shapes.get(id).push([+r.shape_pt_lon,+r.shape_pt_lat,+r.shape_pt_sequence])
+},true)
+for(const points of shapes.values())points.sort((a,b)=>a[2]-b[2])
+const coords=new Map([...stations].map(([id,[,x,y]])=>[id,[x,y]]))
+const km=(a,b)=>111.2*Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])*Math.PI/360),a[1]-b[1])
+const tracks=[],seen=new Map(),paths=new Map()
+let matched=0,total=0
+for(const record of records){
+ const [,days,p,sid]=record,shape=shapes.get(sid)
+ record.length=3
+ const key=JSON.stringify([sid,...p.map(s=>s[0])])
+ let ids=paths.get(key)
+ if(!ids){
+  ids=[]
+  let start=0
+  const find=(pt,from)=>{
+   let best=Infinity,index=-1
+   for(let i=from;i<shape.length;i++){
+    const diff=km(shape[i],pt)
+    if(diff<best){best=diff;index=i}
+    if(best<.04)break
+   }
+   return best<3?index:-1
+  }
+  for(let j=1;j<p.length;j++){
+   const a=coords.get(p[j-1][0]),b=coords.get(p[j][0])
+   let id=-1
+   if(shape?.length){
+    const lo=find(a,start),hi=lo<0?-1:find(b,lo+1)
+    if(hi>lo){
+     start=hi
+     const pts=[a,...shape.slice(lo,hi+1),b],line=[]
+     let length=0,prev=a
+     for(let i=1;i<pts.length;i++){
+      const point=pts[i],dist=km(prev,point)
+      if(dist<.18&&i<pts.length-1)continue
+      length+=dist;prev=point
+      if(i<pts.length-1)line.push(Math.round(point[0]*10000),Math.round(point[1]*10000))
+     }
+     if(line.length>=4&&length>0&&length<km(a,b)*3+15){
+      const str=JSON.stringify(line)
+      if(!seen.has(str)){seen.set(str,tracks.length);tracks.push(line)}
+      id=seen.get(str)
+     }
+    }
+   }
+   ids.push(id)
+  }
+  paths.set(key,ids)
+ }
+ for(let i=0;i<ids.length;i++){p[i][3]=ids[i];if(ids[i]>=0)matched++;total++}
+ p.at(-1)[3]=-1
+}
+console.log('Rail geometry:',shapes.size,'shapes',tracks.length,'tracks',matched,'of',total,'legs')
+const stationMap=Object.fromEntries(stations)
+const dir=process.argv[3]?process.argv[3].replace(/[^/]+$/,''):'site/'
+for(let d=0;d<=2;d++){
+ const current=[]
+ for(const [id,days,p] of records){
+  const run=days.filter(i=>i*86400+p[0][2]<(d+1)*86400&&i*86400+p.at(-1)[1]>d*86400)
+  if(run.length)current.push([id,run,p])
+ }
+ if(current.length)fs.writeFileSync(dir+'day-'+(midnight+d*86400000)+'.json',JSON.stringify({midnight,stations:stationMap,records:current}))
+}
+fs.writeFileSync(dir+'tracks.json',JSON.stringify({midnight,tracks}))
+fs.writeFileSync(dir+'version.json',JSON.stringify({midnight,version:Date.now()}))
 fs.writeFileSync(process.argv[3]||'site/data.json',JSON.stringify({midnight,stations:Object.fromEntries(stations),records}))
