@@ -422,6 +422,18 @@ function intervalLabel(seconds){
  const mins=Math.ceil(seconds/60)
  return mins<60?mins+'分钟':Math.floor(mins/60)+'小时'+(mins%60?mins%60+'分':'')
 }
+let stationIndex=[],stationIndexLoaded=false
+async function loadStationIndex(){
+ try{
+  const response=await fetch('./stations.json?index='+Date.now(),{cache:'no-store'})
+  if(!response.ok)throw Error('stations.json HTTP '+response.status)
+  const data=await response.json()
+  if(!Array.isArray(data.stations))throw Error('车站索引格式不正确')
+  stationIndex=[...new Set(data.stations.filter(n=>typeof n==='string'&&n.trim()))]
+ }catch(e){console.warn('车站索引加载失败',e);stationIndex=[]}
+ stationIndexLoaded=true
+ if(mode===1&&q.value.trim())search()
+}
 let searchTimer
 function search(){
  clearTimeout(searchTimer)
@@ -459,7 +471,9 @@ function search(){
   return
  }
  if(mode===1){
-  const stationNames=Object.keys(cities).filter(n=>normalize(n).includes(a))
+  const stationPool=stationIndex.length?stationIndex:Object.keys(cities)
+  if(!stationPool.length&&!stationIndexLoaded){results.textContent='正在加载车站列表…';return}
+  const stationNames=stationPool.filter(n=>normalize(n).includes(a))
   const stationRank=n=>normalize(n)===a?0:normalize(n).startsWith(a)?1:2
   stationNames.sort((u,v)=>stationRank(u)-stationRank(v)||u.localeCompare(v,'zh-CN'))
   if(stationNames.length){
@@ -929,5 +943,5 @@ c.onpointerup=c.onpointercancel=e=>{
  }
  render()
 }
-tickClock();favorites();loadLand();refreshData();syncClock();setInterval(()=>{checkFeed();if(!document.hidden&&!chosen&&q.value&&results.scrollTop===0&&document.activeElement!==q&&document.activeElement!==end&&!results.contains(document.activeElement))search()},60000);setInterval(syncClock,600000)
+tickClock();favorites();loadLand();loadStationIndex();refreshData();syncClock();setInterval(()=>{checkFeed();if(!document.hidden&&!chosen&&q.value&&results.scrollTop===0&&document.activeElement!==q&&document.activeElement!==end&&!results.contains(document.activeElement))search()},60000);setInterval(syncClock,600000)
 </script></html>
