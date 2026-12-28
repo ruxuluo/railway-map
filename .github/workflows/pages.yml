@@ -50,7 +50,7 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=17'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=18'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
@@ -67,6 +67,10 @@ jobs:
           assert js("const v=trains.find(t=>t.id.startsWith('V')); return !!v && !filters[v.typeIndex].disabled && Number(filters[v.typeIndex].querySelector('small').textContent.split(' ')[0])===trains.filter(t=>t.id.startsWith('V')).length")
           assert js("tabsList[1].click();q.value='南宁';search();return [...document.querySelectorAll('.stationChoice')].some(b=>b.textContent.includes('南宁'))")
           print('Fuzzy station search suggestions are visible before selecting a train')
+          js("q.value='南';q.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:''}));q.value='南宁';q.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertCompositionText',data:'南宁',isComposing:true}));q.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'南宁'}))")
+          time.sleep(.2)
+          assert js("return [...document.querySelectorAll('.stationChoice')].some(b=>b.textContent.includes('南宁'))")
+          print('IME composition end triggers fuzzy station search')
           assert js("tabsList[0].click();const v=trains.find(t=>t.id.startsWith('V'));q.value=v.id;search();return results.textContent.includes(v.id)")
           assert js("filterAll(false);return filters.every(b=>!on(b))")
           assert js("filterAll(true);return filters.every(on)")
