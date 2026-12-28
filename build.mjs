@@ -38,6 +38,55 @@ const records=[...trips.values()].filter(([,days,p])=>{
  p.sort((a,b)=>a[3]-b[3])
  return p.length>1&&p.every((s,i)=>s[2]>=s[1]&&(!i||s[1]>=p[i-1][2]))
 })
+
+// Supplement the cross-border Nanning–Gia Lam service absent from the domestic GTFS feed.
+// Chinese train numbers changed from T8701/T8702 to V3701/V3702 on 2026-11-25.
+const stationName=id=>stations.get(id)?.[0]?.normalize('NFKC').replace(/站$/,'').trim()
+function internationalStop(name,lon,lat){
+ const existing=[...stations].find(([id])=>stationName(id)===name)
+ if(existing)return existing[0]
+ const id='intl:'+name
+ stations.set(id,[name,lon,lat])
+ return id
+}
+const intlStops=[
+ internationalStop('南宁',108.320,22.817),
+ internationalStop('崇左',107.354,22.414),
+ internationalStop('凭祥',106.754,22.097),
+ internationalStop('同登',106.695,21.913),
+ internationalStop('北江',106.204,21.283),
+ internationalStop('嘉林',105.877,21.053)
+]
+const intlDays=[-4,-3,-2,-1,0,1,2]
+const secOf=(h,m)=>h*3600+m*60
+const intlRecords=[
+ ['V3701',intlDays,[
+  [intlStops[0],secOf(18,5),secOf(18,5),-1],
+  [intlStops[1],secOf(20,15),secOf(20,21),-1],
+  [intlStops[2],secOf(22,18),secOf(23,41),-1],
+  [intlStops[3],secOf(24,22),secOf(26,55),-1],
+  [intlStops[4],secOf(29,33),secOf(29,36),-1],
+  [intlStops[5],secOf(30,30),secOf(30,30),-1]
+ ]],
+ ['V3702',intlDays,[
+  [intlStops[5],secOf(22,20),secOf(22,20),-1],
+  [intlStops[4],secOf(23,11),secOf(23,14),-1],
+  [intlStops[3],secOf(25,55),secOf(27,50),-1],
+  [intlStops[2],secOf(28,31),secOf(30,5),-1],
+  [intlStops[1],secOf(31,56),secOf(32,1),-1],
+  [intlStops[0],secOf(34,6),secOf(34,6),-1]
+ ]]
+]
+for(const [id,days,path] of intlRecords){
+ const idx=records.findIndex(r=>r[0]===id)
+ if(idx>=0){
+  const oldPath=records[idx][2].map(([sid])=>stationName(sid))
+  if(oldPath.includes('嘉林'))continue
+  records.splice(idx,1)
+ }
+ records.push([id,days,path])
+}
+console.log('Supplemented China–Vietnam international trains:',intlRecords.map(r=>r[0]).join(', '))
 if(!records.some(t=>t[1].includes(0)))throw Error('No current services; retaining previous deployment')
 let folder=root
 console.log('Current shapes header:',fs.readFileSync(root+'/shapes.txt','utf8').slice(0,160))
