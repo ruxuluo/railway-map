@@ -32,17 +32,29 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 #panel,#detail{overscroll-behavior:contain}
 #detail details summary{padding:4px 0}
 @media(max-width:850px){#panel{max-height:calc(100dvh - 105px)}#results button{min-height:52px}#tabs button{padding:9px 2px}#detail button{min-height:39px}#detail:has(details[open]){max-height:calc(100dvh - 165px)}}
+#menu{display:block;white-space:nowrap;min-height:40px}
+#panel[hidden],#detail[hidden]{display:none!important}
+#panelTop{position:sticky;top:-21px;z-index:2;margin:-20px -20px 12px;padding:15px 18px 12px;border-bottom:1px solid var(--line);background:var(--panel);border-radius:12px 12px 0 0}
+#panelTop h2{font-size:19px;margin:3px 0 0}
+#panelClose{float:right;min-height:38px;padding:6px 11px}
+#panelTop small{font-size:10px;letter-spacing:1.7px}
+#routeTools button{font-size:13px;padding:8px 4px}
+@media(min-width:851px){body.wideMap footer{left:50%}#panelTop:after{content:"";position:absolute;top:0;left:22px;width:62px;height:3px;background:#ff586a}}
+@media(min-width:851px) and (max-width:1250px){header>i{display:none}header article{padding-left:10px}header article b{font-size:20px}header small{letter-spacing:0}}
+@media(min-width:851px) and (max-width:980px){header article:last-of-type{display:none}}
+@media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
+@media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
 </style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
-<article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" onclick="chosen=null;panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
-<aside id="panel"><small>DISPATCH CONSOLE</small><h2>运行控制台 <i style="float:right;font-size:13px">● 北京时间</i></h2>
+<article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
+<aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
 <div id="tabs"></div><div><input autocomplete="off" aria-label="搜索车次或车站" id="q" placeholder="搜索车次，如 G100"><button hidden id="swap" aria-label="交换出发站和到达站">⇄</button><input autocomplete="off" aria-label="到达站" id="end" hidden placeholder="到达城市"></div><main id="results"></main><label>我的收藏</label><div id="starred"></div>
 <label>地图密度</label><div id="density"></div><small style="margin-top:8px">实线 · 匹配轨迹　虚线 · 站间估算<br>点站名查看到发，点箭头查看车次</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾ 夜间模式</button><button id="day" onclick="theme(true)">☀ 白天模式</button></div>
 <label>铁路线网</label><div id="lines"></div>
 <label>车型筛选</label><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
 <div id="delayedList" style="flex-wrap:wrap"></div><label>数据与许可</label><p id="source">正在载入当日计划</p><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
 <footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<span id="clockDate"></span> <time id="clock" style="font-weight:700"></time> <button id="syncBadge" style="font-size:11px;padding:3px 5px" onclick="syncClock()">设备时间</button></footer>
-<nav><button onclick="zoom(1.3)">＋</button><button onclick="home()">◎</button><button onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
+<nav><button aria-label="放大" onclick="zoom(1.3)">＋</button><button title="回到地图总览" aria-label="回到地图总览" onclick="closeTrain();home();cacheKey='';render()">◎</button><button aria-label="缩小" onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
 <script>
 async function assemble(version,day,baseURL){
  const get=async file=>{
@@ -208,7 +220,7 @@ function trackPosition(edge,ratio){
 }
 function centerTrain(t){
  const [X,Y]=locationAt(t,motion(t,nowBJ()))
- x+=cx-X;y+=(w<=850?h*.32:cy)-Y
+ const [a,b]=trainTarget();x+=a-X;y+=b-Y
 }
 let active=[],sliceKey=''
 function visibleTrains(time){
@@ -421,7 +433,7 @@ function search(){
  show(list.map(t=>({t,title:t.id+' · '+(now<t.start?'待发':now>=t.finish?'已终到':'在途')+tag(t),sub:when(t.start)+' '+t.path[0]+' → '+when(t.finish)+' '+t.path.at(-1)})),'当日计划中暂无匹配')
 }
 function followMode(v){
- following=v
+ following=v;if(v)routeView=false
  const b=document.getElementById('followBtn');if(!b)return
  b.textContent=v?'停止跟随':'跟随列车';b.classList.toggle('on',v)
  if(v&&chosen){z=Math.max(5,z);centerTrain(chosen);cacheKey='';render()}
@@ -475,13 +487,15 @@ function reportPanel(t){
  check()
 }
 function select(t){
- q.blur();end.blur();chosen=hydrate(t);following=false;panel.classList.remove('open');detail.hidden=false
+ q.blur();end.blur()
+ if(!chosen)overview={a:(cx-x)/z,b:(cy-y)/z,z}
+ chosen=hydrate(t);following=false;mobileOpen=false;routeView=false;panelState()
  const table=t.path.map((n,i)=>{
   const arr=i?t.links[i-1][2]:null,dep=t.links[i]?.[1]
   const d=Math.floor((arr??dep)/86400)
   return '<tr data-stop="'+i+'"><td>'+escaped(n)+(d?' <small>+'+d+'天</small>':'')+'</td><td>'+(i?hm(t.planned.base+arr):'—')+'</td><td>'+(dep!=null?hm(t.planned.base+dep):'—')+'</td></tr>'
  }).join('')
- detail.innerHTML='<button aria-label="关闭" style="float:right" onclick="chosen=null;following=false;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><small>'+dateText(t.planned.start)+' 始发 · '+escaped(t.path[0])+' → '+escaped(t.path.at(-1))+'</small><section id="telemetry"></section><details id="correction"><summary class="warn">'+(t.delay?'手动晚点 '+t.delay+' 分钟 · 修改':'12306 正晚点 · 查询与录入')+'</summary><select id="reportSlot" aria-label="查询站点和计划时间"></select><a target="_blank" rel="noopener noreferrer" href="https://kyfw.12306.cn/otn/view/onTimeOrLate.html">打开 12306 正晚点查询 ↗</a><textarea id="reportText" maxlength="300" rows="2" placeholder="粘贴单站查询结果，或输入预计时刻 HH:MM"></textarea><small id="reportHint" aria-live="polite"></small><small>确认后按同一晚点量推算全程。仅本机保存，不会自动同步。</small><form id="delayForm"><input id="delayMin" aria-label="晚点分钟数" type="number" inputmode="numeric" min="0" max="1440" required value="'+(t.delay||'')+'" placeholder="分钟"><button type="submit">应用</button><button type="button" id="clearDelay">清除</button></form></details><div><button id="followBtn" onclick="followMode(!following)">跟随列车</button><button id="saveBtn">'+(saved.has(t.id)?'★ 已收藏':'☆ 收藏')+'</button></div><details><summary>计划时刻表 · '+t.path.length+' 站</summary><table><tr><th>车站</th><th>到达</th><th>发车</th></tr>'+table+'</table></details><small>北京时间 · 未接入实时晚点</small><a target="_blank" rel="noopener noreferrer" href="https://kyfw.12306.cn/otn/view/onTimeOrLate.html">12306 查正晚点 ↗</a>'
+ detail.innerHTML='<button aria-label="关闭" style="float:right" onclick="closeTrain()">×</button><b>'+escaped(t.id)+'</b><small>'+dateText(t.planned.start)+' 始发 · '+escaped(t.path[0])+' → '+escaped(t.path.at(-1))+'</small><section id="telemetry"></section><details id="correction"><summary class="warn">'+(t.delay?'手动晚点 '+t.delay+' 分钟 · 修改':'12306 正晚点 · 查询与录入')+'</summary><select id="reportSlot" aria-label="查询站点和计划时间"></select><a target="_blank" rel="noopener noreferrer" href="https://kyfw.12306.cn/otn/view/onTimeOrLate.html">打开 12306 正晚点查询 ↗</a><textarea id="reportText" maxlength="300" rows="2" placeholder="粘贴单站查询结果，或输入预计时刻 HH:MM"></textarea><small id="reportHint" aria-live="polite"></small><small>确认后按同一晚点量推算全程。仅本机保存，不会自动同步。</small><form id="delayForm"><input id="delayMin" aria-label="晚点分钟数" type="number" inputmode="numeric" min="0" max="1440" required value="'+(t.delay||'')+'" placeholder="分钟"><button type="submit">应用</button><button type="button" id="clearDelay">清除</button></form></details><div><button id="followBtn" onclick="followMode(!following)">跟随列车</button><button id="saveBtn">'+(saved.has(t.id)?'★ 已收藏':'☆ 收藏')+'</button></div><div id="routeTools"><button onclick="fitRoute()">查看全程</button><button onclick="locateTrain()">定位列车</button></div><details><summary>计划时刻表 · '+t.path.length+' 站</summary><table><tr><th>车站</th><th>到达</th><th>发车</th></tr>'+table+'</table></details><small>北京时间 · 未接入实时晚点</small><a target="_blank" rel="noopener noreferrer" href="https://kyfw.12306.cn/otn/view/onTimeOrLate.html">12306 查正晚点 ↗</a>'
  const schedulePanel=detail.querySelector('table').closest('details')
  schedulePanel.ontoggle=()=>{
   if(!schedulePanel.open)return
@@ -493,7 +507,7 @@ function select(t){
  document.getElementById('clearDelay').onclick=()=>correct(t,0)
  const save=document.getElementById('saveBtn')
  save.onclick=()=>{if(saved.has(t.id))saved.delete(t.id);else saved.add(t.id);persist();save.textContent=saved.has(t.id)?'★ 已收藏':'☆ 收藏'}
- detail.scrollTop=0;home();z=Math.max(2,z);centerTrain(t);cacheKey='';render()
+ detail.scrollTop=0;home();z=Math.max(2,z);telemetry(t,motion(t,nowBJ()),nowBJ());centerTrain(t);cacheKey='';render()
 }
 function motion(t,seconds){
  const phase=Math.max(seconds,t.start)
@@ -555,7 +569,7 @@ q.onkeydown=end.onkeydown=e=>{
 swap.onclick=()=>{[q.value,end.value]=[end.value,q.value];search()}
 
 function escaped(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function reset(){following=false;chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
+function reset(){overview=null;routeView=false;following=false;chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
 function theme(v,remember=true){
  light=v
  document.body.classList.toggle('light',v)
@@ -574,15 +588,83 @@ let initialDay=true
 try{initialDay=localStorage.getItem('railTheme')!=='night'}catch{}
 theme(initialDay,false)
 let w,h,x,y,z,cx,cy,drag,points=[]
-function home(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,1.5);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let l=w>850?325:0;cx=(l+w)/2;cy=h/2+(l?35:9);z=Math.min((w-l)/620,(h-(l?168:145))/740);x=cx-488*z;y=cy-380*z}
+let desktopOpen=true,mobileOpen=false,overview=null,routeView=false
+try{desktopOpen=localStorage.railPanel!=='closed'}catch{}
+const isOpen=()=>innerWidth>850?desktopOpen:mobileOpen
+const inset=()=>innerWidth>850&&desktopOpen?325:0
+function panelState(){
+ const open=isOpen()
+ panel.hidden=!open
+ panel.classList.toggle('open',open)
+ document.body.classList.toggle('wideMap',!inset())
+ menu.setAttribute('aria-expanded',String(open))
+ menu.textContent=open?(innerWidth>850?'收起控制台':'收起'):'控制台'
+ menu.title=open?'收起控制台 · Esc':'打开控制台 · / 搜索'
+ detail.hidden=!chosen||(innerWidth<=850&&open)
+}
+function toggleConsole(open,remember=false){
+ const before=cx
+ if(innerWidth>850){
+  desktopOpen=open
+  if(remember)try{localStorage.railPanel=open?'open':'closed'}catch{}
+ }else mobileOpen=open
+ panelState()
+ if(!open&&panel.contains(document.activeElement))document.activeElement.blur()
+ cx=(inset()+w)/2;x+=cx-before
+ cacheKey='';sliceKey=''
+ if(routeView&&chosen&&!detail.hidden)fitRoute()
+ else if(chosen&&following&&!detail.hidden)centerTrain(chosen)
+ render()
+}
+function closeTrain(){
+ chosen=null;following=false;routeView=false;detail.hidden=true
+ if(overview){z=overview.z;x=cx-overview.a*z;y=cy-overview.b*z;overview=null}
+ cacheKey='';render()
+}
+function trainTarget(){
+ if(w>850)return [(inset()+w-305)/2,(h+110)/2]
+ return [w/2,Math.max(100,(82+detail.getBoundingClientRect().top)/2)]
+}
+function locateTrain(){
+ if(!chosen)return
+ routeView=false;z=Math.max(z,3)
+ centerTrain(chosen);cacheKey='';render()
+}
+function fitRoute(){
+ if(!chosen||detail.hidden)return
+ followMode(false);routeView=true
+ let L=Infinity,R=-Infinity,T=Infinity,B=-Infinity
+ for(const {edge} of chosen.legs){
+  L=Math.min(L,edge.left);R=Math.max(R,edge.right)
+  T=Math.min(T,edge.top);B=Math.max(B,edge.bottom)
+ }
+ const [a,b]=trainTarget(),ww=Math.max(80,2*(a-inset())-85),hh=Math.max(60,2*(b-(w>850?120:82))-65)
+ z=Math.min(144,ww/Math.max(.01,R-L),hh/Math.max(.01,B-T))
+ x=a-(R+L)*z/2;y=b-(T+B)*z/2;cacheKey='';render()
+}
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
+ const typing=e.target.matches?.('input,textarea,select,[contenteditable=true]')
+ if(e.key==='Escape'){
+  if(typing){e.target.blur();return}
+  if(w<=850&&isOpen())toggleConsole(false)
+  else if(chosen)closeTrain()
+  else if(isOpen())toggleConsole(false,true)
+ }else if(e.key==='/'&&!typing){
+  e.preventDefault();toggleConsole(true);panel.scrollTop=0;q.focus();q.select()
+ }
+})
+panelState()
+function home(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,1.5);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let l=inset();cx=(l+w)/2;cy=h/2+(w>850?35:9);z=Math.min((w-l)/620,(h-(w>850?168:145))/740);x=cx-488*z;y=cy-380*z}
 onresize=()=>{
+ panelState()
  const [oldX,oldY,oldZ,ox,oy]=[x,y,z,cx,cy]
  home()
  z=oldZ;x=oldX+cx-ox;y=oldY+cy-oy
- if(chosen&&following)centerTrain(chosen)
+ if(chosen&&routeView)fitRoute();else if(chosen&&following)centerTrain(chosen)
  cacheKey='';render()
 };home()
-function zoom(a,X=cx,Y=cy){a=Math.min(144,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
+function zoom(a,X,Y){if(X===undefined)[X,Y]=chosen&&!detail.hidden?trainTarget():[cx,cy];routeView=false;a=Math.min(144,Math.max(.03,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
 function pos(n){let [a,b]=cities[n];return [x+a*z,y+b*z]}
 function line(path,color,width){g.beginPath();path.forEach(n=>g.lineTo(...pos(n)));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
 const on=b=>b.classList.contains('on')
@@ -628,7 +710,7 @@ function paintBase(mask,scale){
   }
  }
  const threshold=!trains[0]?.start?1:scale<1.8?7:scale<3?4:scale<6?2:1
- const left=w>850?325:0,top=w>850?120:80
+ const left=inset(),top=w>850?120:80
  for(const e of edges){const freq=e.freq
   let k=-1,best=0
   for(let i=0;i<3;i++)if(mask[i]&&freq[i]>best){best=freq[i];k=i}
@@ -665,14 +747,14 @@ function paintBase(mask,scale){
 function render(){
  if(document.hidden||drag)return
  const time=nowBJ(),tick=Math.floor(time)
- if(chosen&&following){const [a,b]=locationAt(chosen,motion(chosen,time));if(Math.abs(a-cx)>12||Math.abs(b-(w<=850?h*.32:cy))>12)centerTrain(chosen)}
+ if(chosen&&following&&!detail.hidden){const [a,b]=locationAt(chosen,motion(chosen,time));const [tx,ty]=trainTarget();if(Math.abs(a-tx)>12||Math.abs(b-ty)>12)centerTrain(chosen)}
  const mask=layers.map(on),typesOn=filters.map(on)
  const key=[x,y,z,w,h,light,dense,chosen?.id,mask].join('|')
  const movingKey=[tick,typesOn,on(delay),chosen?.start,trains.length].join('|')
  const refresh=oldRoutes!==routes||cacheKey!==key
  if(!refresh&&lastTick===movingKey)return
  lastTick=movingKey
- const scale=z/Math.min((w-(w>850?325:0))/620,(h-(w>850?168:145))/740)*(dense?3:1)
+ const scale=z/Math.min((w-(inset()))/620,(h-(w>850?168:145))/740)*(dense?3:1)
  if(oldRoutes!==routes)prepare()
  if(refresh){paintBase(mask,scale);cacheKey=key}
 
@@ -686,7 +768,7 @@ function render(){
   if(chosen)telemetry(t,m,time)
   const [X,Y,angle]=chosen?locationAt(t,m):markerPosition(t,time)
   if(!chosen){
-   if(X<(w>850?325:0)||Y<(w>850?120:80)||X>w||Y>h)continue
+   if(X<(inset())||Y<(w>850?120:80)||X>w||Y>h)continue
    const id=Math.floor(Y/cell)*10000+Math.floor(X/cell)
    if(!t.delay&&(occupied.has(id)||labels.some(r=>X>r[0]-4&&X<r[1]+4&&Math.abs(Y-r[2])<12)))continue
    occupied.add(id)
@@ -706,6 +788,7 @@ const fingers=new Map()
 let pinch=0,moved=false
 function span(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 c.onpointerdown=e=>{
+ if(w<=850&&isOpen()){toggleConsole(false);return}
  c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])
  if(fingers.size===1){drag=[e.clientX,e.clientY,x,y,z];moved=false}
  if(fingers.size===2){pinch=span();moved=true}
@@ -722,7 +805,7 @@ c.onpointermove=e=>{
  }else if(fingers.size===1){
   if(!moved&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4)return
   if(chosen&&following)followMode(false)
-  moved=true;x+=e.clientX-prev[0];y+=e.clientY-prev[1]
+  routeView=false;moved=true;x+=e.clientX-prev[0];y+=e.clientY-prev[1]
  }
  const ratio=z/drag[4]
  for(const el of [base,c]){el.style.transformOrigin='0 0';el.style.transform='translate('+(x-drag[2]*ratio)+'px,'+(y-drag[3]*ratio)+'px) scale('+ratio+')'}
@@ -736,7 +819,7 @@ c.onpointerup=c.onpointercancel=e=>{
   if(!chosen){
    const station=labels.find(([L,R,B])=>e.clientX>=L-3&&e.clientX<=R+3&&Math.abs(e.clientY-B)<=11)
    if(station&&!p?.[2]?.delay){
-    tabsList[1].click();q.value=station[3].replace(/站$/,'')+'站';panel.classList.add('open');panel.scrollTop=0;search()
+    tabsList[1].click();q.value=station[3].replace(/站$/,'')+'站';toggleConsole(true);panel.scrollTop=0;search()
    }else if(p)select(p[2])
   }
  }
