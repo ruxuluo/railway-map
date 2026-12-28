@@ -7,6 +7,7 @@ on:
     - cron: '17 16,4 * * *'
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency: railway-pages
@@ -109,6 +110,19 @@ jobs:
         with:
           path: site
           name: pages-${{ github.run_attempt }}
+      - name: Allow uploaded artifact metadata to propagate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fx "pages-$GITHUB_RUN_ATTEMPT"; then
+              sleep 5
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Uploaded Pages artifact not visible yet"
+          exit 1
       - uses: actions/deploy-pages@v4
         id: publish
         with:
