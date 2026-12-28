@@ -44,7 +44,8 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(min-width:851px) and (max-width:980px){header article:last-of-type{display:none}}
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
-#types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}</style>
+#types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}.backupTools{display:flex;gap:8px;margin:8px 0}.backupTools button,.fileButton{flex:1;text-align:center;cursor:pointer}.fileButton input{display:none}#freshness{display:block;margin-top:5px;line-height:1.5}
+</style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
 <aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
@@ -52,7 +53,7 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 <label>地图密度</label><div id="density"></div><small style="margin-top:8px">实线 · 匹配轨迹　虚线 · 站间估算<br>点站名查看到发，点箭头查看车次</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾ 夜间模式</button><button id="day" onclick="theme(true)">☀ 白天模式</button></div>
 <label>铁路线网</label><div id="lines"></div>
 <label>车次字头筛选</label><div><button onclick="filterAll(true)">全选</button><button onclick="filterAll(false)">全不选</button></div><div id="types"></div><div><button hidden id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
-<div id="delayedList" style="flex-wrap:wrap"></div><label>数据与许可</label><p id="source">正在载入当日计划</p><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
+<div id="delayedList" style="flex-wrap:wrap"></div><label>收藏与设置备份</label><div class="backupTools"><button type="button" onclick="exportBackup()">导出备份</button><label class="fileButton">导入备份<input id="backupFile" type="file" accept="application/json,.json" onchange="importBackup(this.files?.[0])"></label></div><small id="backupStatus">备份保存在你的设备中，可用 JSON 文件迁移到其他设备。</small><label>数据与许可</label><p id="source">正在载入当日计划</p><small id="freshness">数据版本：正在读取</small><small>Jeremy Gao · <a href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>逐站匹配、抽稀及投影 · <a href="https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261117-101334">历史轨迹</a><br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a> · Natural Earth<br>个人参考，实际到发以铁路公告为准。收藏仅保存在本机。</small></aside><button id="notice" onclick="refreshData()">正在载入当日时刻表…</button>
 <footer style="padding:12px 18px;font-variant-numeric:tabular-nums"><i>●</i>　北京时间　<span id="clockDate"></span> <time id="clock" style="font-weight:700"></time> <button id="syncBadge" style="font-size:11px;padding:3px 5px" onclick="syncClock()">设备时间</button></footer>
 <nav><button aria-label="放大" onclick="zoom(1.3)">＋</button><button title="回到地图总览" aria-label="回到地图总览" onclick="closeTrain();home();cacheKey='';render()">◎</button><button aria-label="缩小" onclick="zoom(.77)">−</button></nav><main hidden id="detail"></main>
 <script>
@@ -307,7 +308,7 @@ function correct(t,min){
  setOffset(t,min);sliceKey='';updateDelayList();search();select(t)
  if(keep)followMode(true)
 }
-function install(data,day,version){
+function install(data,day,version,meta={}){
  for(const t of data.list)setOffset(t,corrections.get(t.start+'|'+t.id)||0)
  const selected=chosen,wasFollowing=following
  archive=data.archive
@@ -327,6 +328,12 @@ function install(data,day,version){
  updateDelayList();late.textContent=trains.filter(t=>t.planned.start>=day/1000).length
  buildFilters()
  source.textContent=new Date(day).toISOString().slice(0,10)+' · 计划时刻 · 不含实时晚点'
+ const builtAt=Number(meta.builtAt),release=String(meta.release||'').trim()
+ const fresh=document.getElementById('freshness')
+ if(builtAt>0){
+  const age=Math.max(0,Date.now()-builtAt),when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(builtAt))
+  fresh.textContent='数据生成：北京时间 '+when+(release?' · GTFS '+release:'')+(age>36*3600000?' · 快照较旧':'')
+ }else fresh.textContent='数据生成时间暂不可用'+(release?' · GTFS '+release:'')
  notice.hidden=true
  if(selected){
   const same=trains.find(t=>t.id===selected.id&&t.planned.start===selected.planned.start)
@@ -346,12 +353,12 @@ async function refreshData(){
  try{
   const r=await fetch('./version.json',{cache:'no-store'})
   if(!r.ok)throw Error('版本文件 HTTP '+r.status)
-  const {version}=await r.json()
+  const meta=await r.json(),version=meta.version
   if(activeDay===day&&stamp===version){notice.hidden=true;return}
   const data=await readDay(version,day)
   if(!data.list?.length)throw Error('当天暂无计划')
   if(day!==Math.floor(nowBJ()/86400)*86400000)return
-  install(data,day,version)
+  install(data,day,version,meta)
   if(data.degraded){stamp=0;source.textContent+=' · 轨迹暂不可用，使用站间估算'}
  }catch(e){
   console.error(e);notice.hidden=false;notice.textContent=activeDay?'更新失败，当前为 '+dateText(activeDay/1000)+' 计划 · 点此重试':'时刻表加载失败（'+String(e.message||'网络异常').slice(0,55)+'）· 点此重试'
@@ -456,7 +463,8 @@ function search(){
     const arr=i?t.base+t.links[i-1][2]:0,dep=i<t.links.length?t.base+t.links[i][1]:0
     if(arr<now&&dep<now)continue
     const at=arr>=now?arr:dep
-    board.push({t,at,exact:stationMatch(n,a),title:n+' · '+when(at)+(at===arr?' 到':' 发')+' · '+t.id,sub:t.path[0]+' → '+t.path.at(-1)+(arr&&dep&&arr>=now?' · '+hm(dep)+' 发':'')+tag(t)})
+    const exact=stationMatch(n,a),regional=n.replace(/站$/,'')
+    board.push({t,at,exact,title:n+' · '+when(at)+(at===arr?' 到':' 发')+' · '+t.id,sub:(exact?'精确车站':'同名方向站')+' · '+t.path[0]+' → '+t.path.at(-1)+(arr&&dep&&arr>=now?' · '+hm(dep)+' 发':'')+tag(t)})
    }
   }
   board.sort((a,b)=>Number(b.exact)-Number(a.exact)||a.at-b.at)
@@ -620,6 +628,44 @@ function theme(v,remember=true){
  sw.setAttribute('aria-label',sw.title)
  if(remember)try{localStorage.setItem('railTheme',v?'day':'night')}catch{}
  if(remember){cacheKey='';render()}
+}
+const backupKeys=['railFavorites','railDelays','railTheme','railPanel']
+function backupSnapshot(){
+ return {format:'railway-map-backup',version:1,createdAt:new Date().toISOString(),data:{
+  favorites:[...saved],
+  delays:[...corrections].map(([key,minutes])=>[key,minutes]),
+  theme:light?'day':'night',
+  panel:localStorage.railPanel||'open'
+ }}
+}
+function downloadBackup(){
+ const blob=new Blob([JSON.stringify(backupSnapshot(),null,2)],{type:'application/json'})
+ const url=URL.createObjectURL(blob),a=document.createElement('a')
+ a.href=url;a.download='railway-map-backup-'+new Date().toISOString().slice(0,10)+'.json'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function exportBackup(){
+ try{
+  downloadBackup()
+  document.getElementById('backupStatus').textContent='备份文件已导出。把 JSON 文件保存到手机或云盘即可迁移。'
+ }catch(e){document.getElementById('backupStatus').textContent='导出失败：'+String(e.message||e)}
+}
+async function importBackup(file){
+ if(!file)return
+ const status=document.getElementById('backupStatus')
+ try{
+  if(file.size>100000)throw Error('备份文件超过 100 KB')
+  const parsed=JSON.parse(await file.text()),d=parsed?.data
+  if(parsed?.format!=='railway-map-backup'||parsed?.version!==1||!d||!Array.isArray(d.favorites)||!Array.isArray(d.delays)||!['day','night'].includes(d.theme)||!['open','closed'].includes(d.panel))throw Error('文件格式不正确')
+  if(d.favorites.length>1000||d.delays.length>2000||d.favorites.some(v=>typeof v!=='string'||v.length>32)||d.delays.some(v=>!Array.isArray(v)||v.length!==2||typeof v[0]!=='string'||v[0].length>80||!Number.isFinite(Number(v[1]))||Number(v[1])<0||Number(v[1])>1440))throw Error('备份内容不符合格式')
+  localStorage.setItem('railFavorites',JSON.stringify([...new Set(d.favorites)]))
+  localStorage.setItem('railDelays',JSON.stringify(d.delays))
+  localStorage.setItem('railTheme',d.theme)
+  localStorage.setItem('railPanel',d.panel)
+  status.textContent='已导入，正在应用收藏和设置…'
+  location.reload()
+ }catch(e){status.textContent='导入失败：'+String(e.message||e)}
+ finally{document.getElementById('backupFile').value=''}
 }
 let initialDay=true
 try{initialDay=localStorage.getItem('railTheme')!=='night'}catch{}
