@@ -67,6 +67,7 @@ jobs:
           assert js("const v=trains.find(t=>t.id.startsWith('V')); return !!v && !filters[v.typeIndex].disabled && Number(filters[v.typeIndex].querySelector('small').textContent.split(' ')[0])===trains.filter(t=>t.id.startsWith('V')).length")
           assert js("tabsList[1].click();q.value='南宁';search();return [...document.querySelectorAll('.stationChoice')].some(b=>b.textContent.includes('南宁'))")
           print('Fuzzy station search suggestions are visible before selecting a train')
+          print('Cross-border timetable candidates:', js("return trains.filter(t=>/^(V3|V4|K27|K28|K23|K24|T8701|T8702|MR1|MR2|D87|D88)(?:$|[ /])/i.test(t.id)).map(t=>({id:t.id,stations:t.path}))"))
           assert js("const option=document.querySelector('.stationChoice');if(!option)return false;const name=option.childNodes[0].textContent;option.click();return !stationModal.hidden && stationModalTitle.textContent===name && document.querySelector('.stationDialog').getBoundingClientRect().width<=innerWidth")
           print('Selecting a station opens a responsive train picker')
           js("closeStationModal();q.value='南';q.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:''}));q.value='南宁';q.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertCompositionText',data:'南宁',isComposing:true}));q.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'南宁'}))")
