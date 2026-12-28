@@ -1,0 +1,35 @@
+name: Railway map
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 16,4 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: railway-pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download timetable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=wensimehrp/chinese-railway-gtfs
+          gh api "repos/$repo/releases/latest" --jq '[.assets[] | select(.name | endswith(".zip"))] | max_by(.size).browser_download_url' > url
+          grep '^https://github.com/wensimehrp/chinese-railway-gtfs/releases/download/' url
+          curl -fLsS --retry 3 "$(cat url)" -o feed.zip
+          unzip -jo feed.zip '*.txt' -d feed
+          node build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: publish
