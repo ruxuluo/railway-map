@@ -28,6 +28,7 @@ jobs:
           grep '^https://github.com/wensimehrp/chinese-railway-gtfs/releases/download/' url
           curl -fLsS --retry 3 "$(cat url)" -o feed.zip
           unzip -jo feed.zip '*.txt' -d feed
+          export GTFS_RELEASE="$(sed -nE 's#^https://github.com/wensimehrp/chinese-railway-gtfs/releases/download/([^/]+)/.*#\1#p' url)"
           node build.mjs
       - name: Check mobile page with the built timetable
         timeout-minutes: 3
@@ -49,7 +50,7 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=14'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=15'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
