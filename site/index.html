@@ -7,10 +7,10 @@ header{inset:15px 15px auto;height:105px;display:flex;align-items:center;justify
 @media(max-width:850px){input{font-size:16px}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{bottom:max(16px,env(safe-area-inset-bottom))}#detail{top:auto;bottom:85px;left:10px;right:10px;width:auto;max-height:36dvh}aside{width:min(345px,96vw)}}
 </style>
 <canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路网络模拟数据</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
-<article><b id="num"></b><small>模拟车次</small></article><article><b id="stations"></b><small>城市节点</small></article><article><b id="shown"></b><small>当前显示</small></article><article><b id="late" style="color:#ffc467"></b><small>模拟晚点</small></article><i>●　模拟运行<small>线路示意 · 非实况</small></i><button id="menu" onclick="panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
+<article><b id="num"></b><small>模拟车次</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:#ffc467"></b><small>模拟晚点</small></article><i>●　模拟运行<small>线路示意 · 非实况</small></i><button id="menu" onclick="chosen=null;panel.classList.toggle('open');detail.hidden=true">控制台</button></header>
 <aside id="panel"><small>DISPATCH CONSOLE</small><h2>运行控制台 <i style="float:right;font-size:13px">● 模拟</i></h2>
 <div id="tabs"></div><div><input id="q" placeholder="搜索车次，如 G100"><input id="end" hidden placeholder="到达城市"></div><main id="results"></main>
-<label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾　深色</button><button id="day" onclick="theme(true)">☼　浅色</button></div>
+<label>地图密度</label><div id="density"></div><small style="margin-top:8px">放大查看更多车站与列车</small><label>地图主题</label><div><button id="dark" class="on" onclick="theme(false)">☾　深色</button><button id="day" onclick="theme(true)">☼　浅色</button></div>
 <label>铁路线网</label><div id="lines"></div>
 <label>车型筛选</label><div id="types"></div><div><button id="delay" onclick="this.classList.toggle('on')">仅看晚点</button><button onclick="reset()">恢复全部</button></div>
 <label>数据状态</label><p id="source">离线演示 · 虚拟车次</p><a style="color:#55bcd7" href="https://github.com/wensimehrp/chinese-railway-gtfs">Chinese Railway GTFS</a> · <a style="color:#55bcd7" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><small>© OpenStreetMap contributors · 数据经筛选和投影，站间直线示意</small></aside>
@@ -68,28 +68,157 @@ tabsList[0].click()
 function search(){let a=q.value.trim().toUpperCase().replace(/站$/,''),b=end.value.trim().replace(/站$/,'');results.innerHTML='';if(!a||mode==2&&!b)return;let list=trains.filter(t=>mode==0?t.id.startsWith(a):mode==1?t.path.some(n=>n.includes(a)):t.path.includes(a)&&t.path.indexOf(b)>t.path.indexOf(a));if(!list.length)results.textContent='模拟路网中暂无匹配';list=list.slice(0,100);buttons(results,list.map(t=>t.id+'　'+t.path[0]+' → '+t.path.at(-1)),j=>select(list[j]))}
 q.oninput=end.oninput=search;q.onkeydown=end.onkeydown=e=>{if(e.key=='Enter')results.firstChild?.click?.()}
 function escaped(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-function select(t){chosen=t;panel.classList.remove('open');detail.hidden=false;detail.innerHTML='<button style="float:right" onclick="chosen=null;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><br><i>'+(t.start?'计划时刻 · 无正晚点数据':t.delay?'模拟晚点':'模拟正点')+'</i><section id="telemetry" style="display:block;border-block:1px solid var(--line);padding:10px 0;margin-top:8px"></section><p>'+escaped(t.path.join(' → '))+'</p><small>'+(t.start?'站间直线估算 · 非实测速度':'里程、速度及停站均为模拟')+'</small>';home();if(w<=850){let m=motion(t,(Date.now()+28800000)/1000),[a,b]=pos(t.path[m.j]),[A,B]=pos(t.path[m.j+1]);x+=w/2-a-(A-a)*(m.f-m.j);y+=h*.34-b-(B-b)*(m.f-m.j)}}
+function select(t){chosen=t;panel.classList.remove('open');detail.hidden=false;detail.innerHTML='<button style="float:right" onclick="chosen=null;detail.hidden=true">×</button><b>'+escaped(t.id)+'</b><br><i>'+(t.start?'计划时刻 · 无正晚点数据':t.delay?'模拟晚点':'模拟正点')+'</i><section id="telemetry" style="display:block;border-block:1px solid var(--line);padding:10px 0;margin-top:8px"></section><p>'+escaped(t.path.join(' → '))+'</p><small>'+(t.start?'站间直线估算 · 非实测速度':'里程、速度及停站均为模拟')+'</small>';home();{let m=motion(t,(Date.now()+28800000)/1000),[a,b]=pos(t.path[m.j]),[A,B]=pos(t.path[m.j+1]);x+=cx-a-(A-a)*(m.f-m.j);y+=(w<=850?h*.34:cy)-b-(B-b)*(m.f-m.j)}}
 function reset(){chosen=null;detail.hidden=true;[...layers,...filters].forEach(b=>b.classList.add('on'));delay.classList.remove('on');tabsList[0].click();home()}
 function theme(v){light=v;document.body.classList.toggle('light',v);day.classList.toggle('on',v);dark.classList.toggle('on',!v)}
 let w,h,x,y,z,cx,cy,drag,points=[]
-function home(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let l=w>850?325:0;cx=(l+w)/2;cy=h/2+(l?35:9);z=Math.min((w-l)/620,(h-(l?168:145))/740);x=cx-488*z;y=cy-380*z}
+function home(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,1.5);c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let l=w>850?325:0;cx=(l+w)/2;cy=h/2+(l?35:9);z=Math.min((w-l)/620,(h-(l?168:145))/740);x=cx-488*z;y=cy-380*z}
 onresize=home;home()
-function zoom(a,X=cx,Y=cy){a=Math.min(8,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
-c.onwheel=e=>zoom(e.deltaY>0?.88:1.13,e.clientX,e.clientY)
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX-x,e.clientY-y,x,y]}
-c.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1]}}
-c.onpointerup=e=>{if(drag&&Math.hypot(x-drag[2],y-drag[3])<5){let p=points.find(([a,b])=>Math.hypot(a-e.clientX,b-e.clientY)<10);if(p)select(p[2])}drag=null}
+function zoom(a,X=cx,Y=cy){a=Math.min(36,Math.max(.18,z*a))/z;x=X+(x-X)*a;y=Y+(y-Y)*a;z*=a}
 function pos(n){let [a,b]=cities[n];return [x+a*z,y+b*z]}
 function line(path,color,width){g.beginPath();path.forEach(n=>g.lineTo(...pos(n)));g.strokeStyle=color;g.lineWidth=width;g.stroke()}
-let last=performance.now(),on=b=>b.classList.contains('on')
-function render(now){requestAnimationFrame(render);if(now-last<100)return;const time=(Date.now()+28800000)/1000;last=now;clock.textContent=new Date(time*1000).toISOString().slice(11,19);g.clearRect(0,0,w,h)
-g.fillStyle=light?'#cfdfea':'#111e2e';for(let a=x%25;a<w;a+=25)for(let b=y%25;b<h;b+=25)g.fillRect(a,b,1.5,1.5)
-g.fillStyle=light?'#52789744':'#6f8aa546';g.font='bold 16px system-ui';for(let [n,a,b] of [['内 蒙 古',255,120],['青 海',95,360],['四 川',175,456],['云 南',175,665],['东 海',780,512],['黄 海',741,308],['南 海',617,763],['黑 龙 江',810,-20]])g.fillText(n,x+a*z,y+b*z)
-g.globalAlpha=chosen?.23:.87;for(let k of [2,0,1])if(on(layers[k]))for(let p of routes[k]){line(p,colors[k]+'19',7);line(p,colors[k],k==2?1.4:2.3)}g.globalAlpha=1
-if(chosen)line(chosen.path,'#ffbc54',4)
-points=[];for(let t of chosen?[chosen]:trains){if(!chosen&&(time<t.start||time>=t.finish))continue;let i=codes.indexOf(t.id[0]);if(!chosen&&((i>=0&&!on(filters[i]))||!on(layers[t.k])||on(delay)&&!t.delay))continue
-let m=motion(t,time);if(chosen)telemetry(t,m);let {j,f}=m,[a,b]=pos(t.path[j]),[A,B]=pos(t.path[j+1]),X=a+(A-a)*(f-j),Y=b+(B-b)*(f-j);points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(Math.atan2(B-b,A-a));if(chosen)g.scale(2,2);if(t.delay){g.strokeStyle='#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle='#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=tc[i]||"#ffd979";g.fill();g.restore()}
-shown.textContent=points.length
-for(let n in cities){let [a,b]=pos(n),major='北京 哈尔滨 沈阳 西安 太原 济南 郑州 南宁 广州 武汉 长沙 昆明 成都 重庆 上海 兰州 南京 杭州 贵阳 福州 南昌 呼和浩特'.includes(n);if(!major&&z<1.55&&!chosen?.path.includes(n))continue;g.fillStyle=light?'#17283b':'#e2ecff';g.strokeStyle=light?'#e4eef7':'#08111f';g.lineWidth=3;g.beginPath();g.arc(a,b,major?3:2,0,7);g.stroke();g.fill();g.font=(major?'bold 13':'11')+'px system-ui';g.strokeText(n,a+6,b-5);g.fillText(n,a+6,b-5)}
-}requestAnimationFrame(render)
+
+const on=b=>b.classList.contains('on')
+let dense=0,cacheKey='',oldRoutes,ranked=[],edges=[],labels=[],lastTick=-1
+const densityButtons=buttons(document.getElementById('density'),['简洁','详细'],i=>{
+ dense=i;densityButtons.forEach((b,j)=>b.classList.toggle('on',j===i))
+})
+densityButtons[0].click()
+const base=document.createElement('canvas'),bg=base.getContext('2d')
+base.style.pointerEvents='none';c.before(base)
+function prepare(){
+ oldRoutes=routes
+ const count=new Map(),pairs=new Map()
+ for(const t of trains){
+  for(let j=0;j<t.path.length;j++){
+   const n=t.path[j];count.set(n,(count.get(n)||0)+1)
+   if(!j)continue
+   const a=t.path[j-1],key=a<n?a+'|'+n:n+'|'+a
+   let edge=pairs.get(key)
+   if(!edge){edge={a:cities[a],b:cities[n],freq:[0,0,0]};pairs.set(key,edge)}
+   edge.freq[t.k]++
+  }
+ }
+ edges=Array.from(pairs.values())
+ const hubs='北京 上海 广州 深圳 哈尔滨 沈阳 长春 西安 郑州 武汉 长沙 南宁 重庆 成都 昆明 贵阳 南京 合肥 杭州 济南 南昌 福州 厦门 兰州 乌鲁木齐 西宁 天津 石家庄 太原 呼和浩特 银川 拉萨 海口 青岛 大连 徐州 桂林 宁波 香港'.split(' ')
+ ranked=Object.keys(cities).map(n=>{
+  const short=n.replace(/站$/,'').replace(/[东西南北]$/,'')
+  const hub=hubs.includes(n)?n:hubs.includes(short)?short:''
+  return {n,hub,score:(count.get(n)||0)+(hub?100000-hubs.indexOf(hub)*1000:0)}
+ }).sort((a,b)=>b.score-a.score)
+}
+function paintBase(mask,scale){
+ if(base.width!==c.width||base.height!==c.height){
+  base.width=c.width;base.height=c.height;base.style.width=w+'px';base.style.height=h+'px'
+ }
+ bg.setTransform(c.width/w,0,0,c.height/h,0,0);bg.clearRect(0,0,w,h)
+ const paths=[new Path2D(),new Path2D(),new Path2D()]
+ const threshold=!trains[0]?.start?1:scale<1.8?7:scale<3?4:scale<6?2:1
+ const left=w>850?325:0,top=w>850?120:80
+ for(const {a,b,freq} of edges){
+  let k=-1,best=0
+  for(let i=0;i<3;i++)if(mask[i]&&freq[i]>best){best=freq[i];k=i}
+  if(k<0||best<threshold&&Math.hypot(a[0]-b[0],a[1]-b[1])>24)continue
+  const X=x+a[0]*z,Y=y+a[1]*z,A=x+b[0]*z,B=y+b[1]*z
+  if(Math.max(X,A)<left||Math.max(Y,B)<top||Math.min(X,A)>w||Math.min(Y,B)>h)continue
+  paths[k].moveTo(X,Y);paths[k].lineTo(A,B)
+ }
+ for(const k of [2,1,0]){
+  bg.lineWidth=k===0?1.35:1;bg.strokeStyle=colors[k];bg.globalAlpha=chosen?.14:k===0?.62:.49;bg.stroke(paths[k])
+ }
+ bg.globalAlpha=1
+ if(chosen){
+  bg.beginPath();chosen.path.forEach(n=>bg.lineTo(...pos(n)));bg.strokeStyle=light?'#b55a00':'#ffbc54';bg.lineWidth=3;bg.stroke()
+ }
+ labels=[]
+ const used=new Set(),gap=scale<2?18:8
+ const candidates=chosen?chosen.path.map(n=>({n,hub:n,score:1e6})):ranked
+ for(const {n,hub,score} of candidates){
+  if(!hub&&(scale<1.75||scale<3&&score<120||scale<5&&score<25))continue
+  const text=scale<2.5&&hub?hub:n
+  if(used.has(text))continue
+  let [a,b]=pos(n)
+  if(a<left+6||b<top+14||a>w-5||b>h-10)continue
+  const size=hub?13:11,W=text.length*size+10
+  let L=a+W>w-5?a-W:a-3,R=L+W
+  if(L<left||labels.some(r=>L<r[1]+gap&&R>r[0]-gap&&Math.abs(b-r[2])<gap+16))continue
+  labels.push([L,R,b]);used.add(text)
+  bg.fillStyle=light?'#152735':'#e1ebf9';bg.strokeStyle=light?'#e4eef7':'#070e19';bg.lineWidth=4
+  bg.beginPath();bg.arc(a,b,hub?2.8:2,0,7);bg.stroke();bg.fill()
+  bg.font=(hub?'600 ':'')+size+'px system-ui';let tx=L===a-W?L:L+9
+  bg.strokeText(text,tx,b+4);bg.fillText(text,tx,b+4)
+ }
+}
+function render(){
+ if(document.hidden||drag)return
+ const time=(Date.now()+28800000)/1000,tick=Math.floor(time)
+ const mask=layers.map(on),typesOn=filters.map(on)
+ const key=[x,y,z,w,h,light,dense,chosen?.id,mask].join('|')
+ const movingKey=[tick,typesOn,on(delay),chosen?.start,trains.length].join('|')
+ const refresh=oldRoutes!==routes||cacheKey!==key
+ if(!refresh&&lastTick===movingKey)return
+ lastTick=movingKey
+ const scale=z/Math.min((w-(w>850?325:0))/620,(h-(w>850?168:145))/740)*(dense?3:1)
+ if(oldRoutes!==routes)prepare()
+ if(refresh){paintBase(mask,scale);cacheKey=key}
+ clock.textContent=new Date(time*1000).toISOString().slice(11,19)
+ g.clearRect(0,0,w,h);points=[]
+ const cell=scale<1.7?42:scale<3?27:scale<6?19:12,occupied=new Set()
+ for(const t of chosen?[chosen]:trains){
+  if(!chosen&&(time<t.start||time>=t.finish))continue
+  const i=codes.indexOf(t.id[0])
+  if(!chosen&&(!mask[t.k]||i>=0&&!typesOn[i]||on(delay)&&!t.delay))continue
+  const m=motion(t,time),{j,f}=m
+  if(chosen)telemetry(t,m)
+  let [a,b]=pos(t.path[j]),[A,B]=pos(t.path[j+1]),X=a+(A-a)*(f-j),Y=b+(B-b)*(f-j)
+  if(!chosen){
+   if(X<(w>850?325:0)||Y<(w>850?120:80)||X>w||Y>h)continue
+   const id=Math.floor(Y/cell)*10000+Math.floor(X/cell)
+   if(occupied.has(id)||labels.some(r=>X>r[0]-4&&X<r[1]+4&&Math.abs(Y-r[2])<12))continue
+   occupied.add(id)
+  }
+  points.push([X,Y,t]);g.save();g.translate(X,Y);g.rotate(Math.atan2(B-b,A-a));if(chosen)g.scale(2,2);else g.scale(.82,.82);if(t.delay){g.strokeStyle='#ffbe44';g.beginPath();g.arc(0,0,8,0,7);g.stroke()}g.beginPath();g.moveTo(6,0);g.lineTo(-4,3.6);g.lineTo(-2,0);g.lineTo(-4,-3.6);g.closePath();g.strokeStyle='#081321';g.lineWidth=1.2;g.stroke();g.fillStyle=tc[i]||"#ffd979";g.fill();g.restore()}
+
+ shown.textContent=points.length
+}
+let timer
+function schedule(){clearTimeout(timer);timer=setTimeout(render,45)}
+document.addEventListener('click',schedule)
+document.addEventListener('visibilitychange',schedule)
+window.addEventListener('resize',schedule)
+c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.max(-200,Math.min(200,e.deltaY))*.0016),e.clientX,e.clientY);schedule()}
+const fingers=new Map()
+let pinch=0,moved=false
+function span(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+c.onpointerdown=e=>{
+ c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])
+ if(fingers.size===1){drag=[e.clientX,e.clientY,x,y,z];moved=false}
+ if(fingers.size===2){pinch=span();moved=true}
+}
+c.onpointermove=e=>{
+ if(!drag||!fingers.has(e.pointerId))return
+ const prev=fingers.get(e.pointerId)
+ fingers.set(e.pointerId,[e.clientX,e.clientY])
+ if(fingers.size===2){
+  const [a,b]=fingers.values(),d=span()
+  if(pinch&&d)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2)
+  pinch=d
+ }else if(fingers.size===1){
+  if(!moved&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4)return
+  moved=true;x+=e.clientX-prev[0];y+=e.clientY-prev[1]
+ }
+ const ratio=z/drag[4]
+ for(const el of [base,c]){el.style.transformOrigin='0 0';el.style.transform='translate('+(x-drag[2]*ratio)+'px,'+(y-drag[3]*ratio)+'px) scale('+ratio+')'}
+}
+c.onpointerup=c.onpointercancel=e=>{
+ fingers.delete(e.pointerId);if(fingers.size||!drag)return
+ for(const el of [base,c])el.style.transform=''
+ drag=null
+ if(!moved&&e.type==='pointerup'){
+  const p=points.find(([a,b])=>Math.hypot(a-e.clientX,b-e.clientY)<13)
+  if(p)select(p[2])
+ }
+ render()
+}
+setInterval(render,1000);render()
 </script><script src="feed.js"></script></html>
