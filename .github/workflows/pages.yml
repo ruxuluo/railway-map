@@ -48,7 +48,7 @@ jobs:
                   if api('/status')['ready']:break
               except OSError:time.sleep(.5)
           s='/session/'+api('/session',{'capabilities':{'alwaysMatch':{'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--window-size=390,844']}}}})['sessionId']
-          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=7'})
+          api(s+'/url',{'url':'http://127.0.0.1:8765/railway-map/?v=8'})
           for i in range(60):
               result=api(s+'/execute/sync',{'script':"return ['num','stations','shown','notice'].map(id=>document.getElementById(id).textContent).concat(document.getElementById('notice').hidden)",'args':[]})
               if result[-1] and int(result[0] or 0)>0 and int(result[1] or 0)>0:break
@@ -57,6 +57,12 @@ jobs:
           assert result[-1] and int(result[0])>0 and int(result[1])>0, result
           def js(code):
               return api(s+'/execute/sync',{'script':code,'args':[]})
+          assert js("document.getElementById('modeSwitch').click();return light && document.body.classList.contains('light') && localStorage.railTheme==='day'")
+          assert js("document.getElementById('modeSwitch').click();return !light && localStorage.railTheme==='night'")
+          js("select(trains.find(t=>t.start<=nowBJ()&&t.finish>nowBJ())||trains[0]);document.getElementById('delayMin').value='12';document.getElementById('delayForm').requestSubmit()")
+          assert js("return chosen.delay===12 && chosen.start-chosen.planned.start===720 && chosen.legs[0].start===chosen.start && !document.getElementById('delay').hidden")
+          assert js("document.getElementById('clearDelay').click();return chosen.delay===0 && chosen.finish===chosen.planned.finish")
+          print('Day/night switch, local delay adjustment and reset passed')
           for i in range(50):
               if not js('return clockBusy'):break
               time.sleep(.1)
