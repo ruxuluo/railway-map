@@ -336,7 +336,7 @@ function install(data,day,version,meta={}){
  num.textContent=trains.length;document.getElementById('stations').textContent=Object.keys(cities).length
  updateDelayList();late.textContent=trains.filter(t=>t.planned.start>=day/1000).length
  buildFilters()
- source.textContent=new Date(day).toISOString().slice(0,10)+' · 计划时刻 · 不含实时晚点'
+ source.textContent=new Date(day).toISOString().slice(0,10)+' · 计划时刻 · 每小时检查上游更新 · 不含实时晚点'
  const builtAt=Number(meta.builtAt),release=String(meta.release||'').trim()
  const fresh=document.getElementById('freshness')
  if(builtAt>0){
