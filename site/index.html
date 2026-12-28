@@ -45,7 +45,7 @@ tr[data-badge] td:first-child:before{content:attr(data-label);font-size:10px;col
 @media(max-width:850px){#panel.open{display:block}#menu{min-width:56px}#panelClose{min-width:60px}}
 @media(max-width:380px){header h1{font-size:15px}#menu,#modeSwitch{padding:6px}}
 #types button span{color:var(--night)}body.light #types button span{color:var(--day)}#types button small{margin-top:3px;letter-spacing:0}#types button:disabled{opacity:.45;cursor:default}.backupTools{display:flex;gap:8px;margin:8px 0}.backupTools button,.fileButton{flex:1;text-align:center;cursor:pointer}.fileButton input{display:none}#freshness{display:block;margin-top:5px;line-height:1.5}
-</style>
+.stationMatches{display:block;padding:8px 3px 2px;color:var(--muted)}.stationChoice{display:flex;align-items:center;justify-content:space-between;text-align:left}.stationChoice small{opacity:.68;font-size:11px}</style>
 <body class="light"><canvas></canvas><header><section><svg width="50" height="50" viewBox="0 0 32 32" stroke="white" fill="none" stroke-width="2.4"><circle cx="8" cy="6" r="4"/><circle cx="24" cy="26" r="4"/><path d="M12 6H17Q31 16 16 16T15 26H20"/></svg><main><h1>铁路运行推演</h1><small>CHINA RAILWAY OPERATIONS</small></main></section>
 <article><b id="num"></b><small>当日含跨天</small></article><article><b id="stations"></b><small>车站</small></article><article><b id="shown"></b><small>地图标记</small></article><article><b id="late" style="color:var(--warning)"></b><small>今日始发</small></article><i>●　计划推演<small>时刻表推算 · 非实况</small></i><button id="modeSwitch" onclick="theme(!light)">☀ 白天</button><button id="menu" aria-controls="panel" onclick="toggleConsole(!isOpen(),true)">控制台</button></header>
 <aside id="panel" aria-label="运行控制台"><main id="panelTop"><button id="panelClose" title="收起控制台 (Esc)" onclick="toggleConsole(false,true);menu.focus()">收起 ‹</button><small>DISPATCH CONSOLE</small><h2>运行控制台</h2></main>
@@ -430,8 +430,12 @@ function search(){
  if(!a||mode===2&&!b)return
  const tag=t=>t.delay?' · 手动晚点 '+t.delay+'分':''
  const when=n=>(dateText(n)===dateText(now)?'':dateText(n)+' ')+hm(n)
- function show(rows,empty){
-  if(!rows.length){results.textContent=activeDay?empty:'正在加载时刻表…';return}
+ function show(rows,empty,preserve=false){
+  if(!rows.length){
+   if(preserve){const msg=document.createElement('small');msg.textContent=activeDay?empty:'正在加载时刻表…';results.append(msg)}
+   else results.textContent=activeDay?empty:'正在加载时刻表…'
+   return
+  }
   let cursor=0
   const more=document.createElement('button')
   function batch(){
@@ -455,6 +459,23 @@ function search(){
   return
  }
  if(mode===1){
+  const stationNames=Object.keys(cities).filter(n=>normalize(n).includes(a))
+  const stationRank=n=>normalize(n)===a?0:normalize(n).startsWith(a)?1:2
+  stationNames.sort((u,v)=>stationRank(u)-stationRank(v)||u.localeCompare(v,'zh-CN'))
+  if(stationNames.length){
+   const heading=document.createElement('small')
+   heading.className='stationMatches'
+   heading.textContent='匹配车站 · '+stationNames.length+(stationNames.length>24?'（显示前 24 个）':'')
+   results.append(heading)
+   for(const name of stationNames.slice(0,24)){
+    const btn=document.createElement('button'),sub=document.createElement('small')
+    btn.className='stationChoice';btn.textContent=name
+    sub.textContent=normalize(name)===a?'完全匹配':normalize(name).startsWith(a)?'名称开头匹配':'名称包含匹配'
+    btn.append(sub)
+    btn.onclick=()=>{q.value=name;search()}
+    results.append(btn)
+   }
+  }
   const board=[]
   for(const t of trains){
    if(t.finish<now)continue
@@ -468,7 +489,7 @@ function search(){
    }
   }
   board.sort((a,b)=>Number(b.exact)-Number(a.exact)||a.at-b.at)
-  show(board,'此站暂无后续到发计划');return
+  show(board,'没有找到该站的后续到发计划',true);return
  }
  const list=trains.filter(t=>t.aliases.some(code=>code.startsWith(a)))
  const rank=t=>t.id===a?0:t.aliases.includes(a)?1:2
